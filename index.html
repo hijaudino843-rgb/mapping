@@ -1,619 +1,300 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FinTrafic - Asisten Pencatat Keuangan Otomatis via WhatsApp</title>
-  
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- Font Family -->
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <!-- Intersection Observer / Scroll Animate Library (AOS CDN) -->
-  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
-  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-
-  <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
-    
-    .chat-bubble { animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-    @keyframes popIn {
-      0% { opacity: 0; transform: scale(0.85) translateY(10px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
-    }
-
-    .float-animation { animation: float 4s ease-in-out infinite; }
-    @keyframes float {
-      0% { transform: translateY(0px); }
-      50% { transform: translateY(-10px); }
-      100% { transform: translateY(0px); }
-    }
-
-    .highlight-ring { animation: pulseGlow 1.5s infinite; }
-    @keyframes pulseGlow {
-      0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.7); }
-      70% { box-shadow: 0 0 0 12px rgba(79, 70, 229, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
-    }
-  </style>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen overflow-x-hidden">
-
-  <!-- Floating Social Proof / Live Activity Pop-Up (Muncul Dinamis) -->
-  <div id="live-popup" class="fixed bottom-5 left-5 bg-white/90 backdrop-blur-md p-3.5 rounded-2xl shadow-2xl border border-slate-200 z-50 flex items-center gap-3 transition-all duration-500 transform translate-y-20 opacity-0 pointer-events-none max-w-xs">
-    <div class="w-9 h-9 bg-emerald-500 text-white rounded-full flex items-center justify-center font-black text-xs shrink-0">
-      WA
-    </div>
-    <div class="text-xs">
-      <p id="popup-title" class="font-bold text-slate-800">User mencatat transaksi</p>
-      <p id="popup-desc" class="text-slate-500 font-medium">"Beli Token PLN 100k" • <span class="text-indigo-600 font-semibold">Baru saja</span></p>
-    </div>
-  </div>
-
-  <!-- ==================== LANDING PAGE ==================== -->
-  <div id="landing-page" class="min-h-screen flex flex-col justify-between relative">
-    
-    <!-- Background Decor Glow -->
-    <div class="absolute top-10 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-indigo-200/40 blur-[120px] rounded-full pointer-events-none -z-10"></div>
-
-    <!-- Navbar Sesuai Menu Pilihan Kamu -->
-    <nav class="max-w-6xl mx-auto w-full px-6 py-5 flex items-center justify-between sticky top-0 bg-slate-50/80 backdrop-blur-md z-40 border-b border-slate-200/50">
-      <div class="flex items-center gap-2 cursor-pointer" onclick="showPage('landing-page')">
-        <div class="w-10 h-10 bg-indigo-600 rounded-2xl flex items-center justify-center text-white font-extrabold text-xl shadow-lg shadow-indigo-200">
-          FT
-        </div>
-        <span class="font-extrabold text-xl text-slate-900 tracking-tight">FinTrafic</span>
-      </div>
-      
-      <!-- Nav Links persis foto menu yang diminta -->
-      <div class="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
-        <a href="#keunggulan" class="hover:text-indigo-600 transition-colors">Keunggulan</a>
-        <a href="#fitur" class="hover:text-indigo-600 transition-colors">Fitur</a>
-        <a href="#cara-kerja" class="hover:text-indigo-600 transition-colors">Cara Pakai</a>
-        <a href="#faq" class="hover:text-indigo-600 transition-colors">FAQ</a>
-        <a href="#preview-dashboard" class="hover:text-indigo-600 transition-colors text-indigo-600 font-bold">Dashboard</a>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <button onclick="showPage('auth-page')" class="text-sm font-bold text-slate-700 hover:text-indigo-600 px-3 py-2">
-          Masuk
-        </button>
-        <button onclick="showPage('auth-page')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm px-5 py-2.5 rounded-full shadow-md shadow-indigo-200 transition-all hover:scale-105">
-          Coba Sekarang →
-        </button>
-      </div>
-    </nav>
-
-    <!-- Hero Section -->
-    <main class="max-w-6xl mx-auto px-6 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-      
-      <!-- Text Hero -->
-      <div class="lg:col-span-7 space-y-6 text-center lg:text-left" data-aos="fade-right">
-        <span class="inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 text-xs font-extrabold px-4 py-2 rounded-full border border-indigo-100 shadow-sm">
-          ⚡ Kelola Finansial Tanpa Ribet
-        </span>
-        
-        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 leading-[1.15]">
-          Paham lalu lintas <span class="text-indigo-600 underline decoration-wavy decoration-indigo-300">uang masuk & keluar</span> cuma lewat WA.
-        </h1>
-        
-        <p class="text-slate-600 text-base sm:text-lg max-w-xl mx-auto lg:mx-0">
-          Gak perlu buka aplikasi finansial yang banyak menu. Cukup kirim chat biasa ke WhatsApp, AI pintar kami langsung memilah kategori dan menyusun dashboard laporanmu secara otomatis.
-        </p>
-
-        <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
-          <button onclick="showPage('auth-page')" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base px-8 py-4 rounded-2xl shadow-xl shadow-indigo-200 transition-all hover:-translate-y-1">
-            Mulai Bebas Ribet 🚀
-          </button>
-          <button onclick="focusSimulatorInput()" class="w-full sm:w-auto border-2 border-indigo-200 hover:border-indigo-400 bg-white text-indigo-600 font-bold text-base px-8 py-4 rounded-2xl text-center transition-all shadow-sm flex items-center justify-center gap-2">
-            Tes Simulasi ↓
-          </button>
-        </div>
-
-        <div class="pt-6 grid grid-cols-3 gap-4 border-t border-slate-200/60 max-w-md mx-auto lg:mx-0 text-center lg:text-left">
-          <div>
-            <p class="text-2xl font-black text-slate-900">5 Detik</p>
-            <p class="text-xs text-slate-500 font-medium">Tanpa Install App</p>
-          </div>
-          <div>
-            <p class="text-2xl font-black text-slate-900">AI Powered</p>
-            <p class="text-xs text-slate-500 font-medium">Auto-Categorization</p>
-          </div>
-          <div>
-            <p class="text-2xl font-black text-slate-900">100% Aman</p>
-            <p class="text-xs text-slate-500 font-medium">Isolasi Data User</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Floating Animated Mockup WhatsApp -->
-      <div id="simulasi" class="lg:col-span-5 flex flex-col items-center" data-aos="fade-left">
-        <div class="w-full max-w-[350px] bg-slate-900 p-4 rounded-[42px] shadow-2xl border-4 border-slate-800 relative float-animation">
-          
-          <!-- Phone Notch -->
-          <div class="w-28 h-4 bg-slate-800 rounded-full mx-auto mb-3"></div>
-          
-          <!-- Screen Content -->
-          <div class="bg-[#efeae2] h-[450px] rounded-[30px] overflow-hidden flex flex-col justify-between shadow-inner">
-            
-            <!-- WA Header -->
-            <div class="bg-[#075e54] text-white p-3.5 flex items-center gap-3">
-              <div class="w-8 h-8 bg-indigo-500 rounded-full flex items-center justify-center font-bold text-xs text-white">FT</div>
-              <div>
-                <p class="text-xs font-bold leading-tight">FinTrafic Assistant</p>
-                <p class="text-[10px] text-emerald-200">Online • AI Active</p>
-              </div>
-            </div>
-
-            <!-- Chat Area -->
-            <div id="sim-chat-box" class="p-3 space-y-3 overflow-y-auto flex-1 text-xs">
-              <div class="bg-white p-2.5 rounded-xl shadow-sm max-w-[88%] chat-bubble border border-slate-100">
-                👋 Halo! Coba kirim transaksi kamu di bawah (contoh: <b>"Beli bakso 20k"</b> atau <b>"Gaji 5jt"</b>).
-              </div>
-            </div>
-
-            <!-- Input Box -->
-            <div id="input-container" class="p-2.5 bg-slate-100 border-t border-slate-200 flex gap-2 transition-all duration-300">
-              <input id="sim-input" type="text" placeholder="Ketik transaksi..." class="w-full text-xs px-3.5 py-2 rounded-full border border-slate-300 focus:outline-none focus:border-indigo-500">
-              <button onclick="runSimChat()" class="bg-[#075e54] text-white px-3.5 py-2 rounded-full font-bold text-xs hover:bg-emerald-700 transition-all">
-                Kirim
-              </button>
-            </div>
-
-          </div>
-        </div>
-        <p class="text-xs text-slate-400 mt-4 italic">*Ketik transaksi di atas untuk menguji respons AI secara langsung</p>
-      </div>
-
-    </main>
-
-    <!-- KEUNGGULAN SECTION -->
-    <section id="keunggulan" class="bg-white py-16 border-t border-slate-200/60">
-      <div class="max-w-6xl mx-auto px-6">
-        <div class="text-center max-w-2xl mx-auto mb-12" data-aos="fade-up">
-          <h2 class="text-3xl font-black text-slate-900">Kenapa Memilih FinTrafic?</h2>
-          <p class="text-slate-500 text-sm mt-2">Solusi praktis untuk kamu yang sering lupa ke mana larinya uang gaji bulanan.</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div class="p-6 bg-slate-50 rounded-3xl border border-slate-100 hover:shadow-xl transition-all hover:-translate-y-1" data-aos="fade-up" data-aos-delay="100">
-            <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center font-bold text-xl mb-4">💬</div>
-            <h3 class="font-extrabold text-slate-900 text-lg mb-2">Input Serasa Chat Teman</h3>
-            <p class="text-slate-500 text-sm">Gak perlu pusing pilih kategori drop-down. Cukup ketik kalimat biasa, AI akan mengekstrak nominal & kategorinya secara otomatis.</p>
-          </div>
-
-          <div class="p-6 bg-slate-50 rounded-3xl border border-slate-100 hover:shadow-xl transition-all hover:-translate-y-1" data-aos="fade-up" data-aos-delay="200">
-            <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center font-bold text-xl mb-4">📱</div>
-            <h3 class="font-extrabold text-slate-900 text-lg mb-2">Hemat Memori HP</h3>
-            <p class="text-slate-500 text-sm">Tidak menambah beban penyimpanan smartphone kamu. Aplikasi ini hidup penuh di dalam WhatsApp yang sudah biasa kamu pakai sehari-hari.</p>
-          </div>
-
-          <div class="p-6 bg-slate-50 rounded-3xl border border-slate-100 hover:shadow-xl transition-all hover:-translate-y-1" data-aos="fade-up" data-aos-delay="300">
-            <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center font-bold text-xl mb-4">📊</div>
-            <h3 class="font-extrabold text-slate-900 text-lg mb-2">Dashboard Visual Personal</h3>
-            <p class="text-slate-500 text-sm">Setiap nomor WhatsApp terlindungi ruang terpisah. Akses dashboard interaktif untuk evaluasi kesehatan finansialmu kapan saja.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- FITUR LENGKAP SECTION -->
-    <section id="fitur" class="py-16 bg-slate-50 border-t border-slate-200/60">
-      <div class="max-w-6xl mx-auto px-6">
-        <div class="text-center max-w-2xl mx-auto mb-12" data-aos="fade-up">
-          <h2 class="text-3xl font-black text-slate-900">Fitur Utama FinTrafic</h2>
-          <p class="text-slate-500 text-sm mt-2">Dibuat khusus untuk menyederhanakan alur keuangan pribadi maupun usaha kecil.</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm hover:border-indigo-300 transition-all" data-aos="zoom-in" data-aos-delay="100">
-            <span class="text-3xl mb-3 block">🧠</span>
-            <h4 class="font-bold text-slate-900 mb-1">AI Parser Pintar</h4>
-            <p class="text-xs text-slate-500">Mengenali berbagai gaya penulisan seperti "20k", "50rb", "1,5jt", hingga kalimat santai sehari-hari.</p>
-          </div>
-
-          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm hover:border-indigo-300 transition-all" data-aos="zoom-in" data-aos-delay="200">
-            <span class="text-3xl mb-3 block">🏷️</span>
-            <h4 class="font-bold text-slate-900 mb-1">Auto-Kategori Transaksi</h4>
-            <p class="text-xs text-slate-500">Otomatis memilah Makanan, Transportasi, Tagihan, Belanja, hingga Pemasukan secara akurat.</p>
-          </div>
-
-          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm hover:border-indigo-300 transition-all" data-aos="zoom-in" data-aos-delay="300">
-            <span class="text-3xl mb-3 block">📈</span>
-            <h4 class="font-bold text-slate-900 mb-1">Interactive Charts</h4>
-            <p class="text-xs text-slate-500">Visualisasi Pie Chart real-time yang memperlihatkan alokasi persentase pengeluaranmu.</p>
-          </div>
-
-          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm hover:border-indigo-300 transition-all" data-aos="zoom-in" data-aos-delay="400">
-            <span class="text-3xl mb-3 block">🔔</span>
-            <h4 class="font-bold text-slate-900 mb-1">Budget Alert & Reminder</h4>
-            <p class="text-xs text-slate-500">Bot akan memberikan pengingat jika rasio pengeluaranmu sudah mendekati batas anggaran.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- CARA PAKAI SECTION -->
-    <section id="cara-kerja" class="bg-white py-16 border-t border-slate-200/60">
-      <div class="max-w-6xl mx-auto px-6">
-        <div class="text-center max-w-2xl mx-auto mb-12" data-aos="fade-up">
-          <h2 class="text-3xl font-black text-slate-900">3 Langkah Mudah Memulai</h2>
-          <p class="text-slate-500 text-sm mt-2">Tanpa verifikasi rumit, langsung bisa aktif dalam 1 menit.</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div class="text-center p-4" data-aos="fade-up" data-aos-delay="100">
-            <div class="w-14 h-14 bg-indigo-600 text-white font-black text-xl rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-200">1</div>
-            <h3 class="font-bold text-slate-900 text-base mb-1">Verifikasi Nomor WA</h3>
-            <p class="text-xs text-slate-500">Klik pendaftaran untuk menghubungkan nomor WhatsApp-mu ke sistem FinTrafic.</p>
-          </div>
-
-          <div class="text-center p-4" data-aos="fade-up" data-aos-delay="200">
-            <div class="w-14 h-14 bg-indigo-600 text-white font-black text-xl rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-200">2</div>
-            <h3 class="font-bold text-slate-900 text-base mb-1">Kirim Chat Transaksi</h3>
-            <p class="text-xs text-slate-500">Ketik apapun transaksi harianmu di chat WA bot (misal: "Beli bensin pertamax 50rb").</p>
-          </div>
-
-          <div class="text-center p-4" data-aos="fade-up" data-aos-delay="300">
-            <div class="w-14 h-14 bg-indigo-600 text-white font-black text-xl rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-200">3</div>
-            <h3 class="font-bold text-slate-900 text-base mb-1">Pantau Dashboard</h3>
-            <p class="text-xs text-slate-500">Buka link dashboard personalmu untuk melihat grafik kesehatan finansial secara teratur.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- DASHBOARD PREVIEW IN LANDING PAGE (SEUSAI PERMINTAAN) -->
-    <section id="preview-dashboard" class="py-16 bg-gradient-to-b from-slate-50 to-indigo-50/50 border-t border-slate-200/60">
-      <div class="max-w-6xl mx-auto px-6">
-        <div class="text-center max-w-2xl mx-auto mb-10" data-aos="fade-up">
-          <span class="text-xs font-extrabold text-indigo-600 bg-indigo-100 px-3 py-1 rounded-full uppercase tracking-wider">Live Preview</span>
-          <h2 class="text-3xl font-black text-slate-900 mt-2">Contoh Tampilan Dashboard Laporan</h2>
-          <p class="text-slate-500 text-sm mt-1">Laporan finansial rapi & terstruktur yang dikompilasi otomatis dari chat WA kamu.</p>
-        </div>
-
-        <div class="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-indigo-100/80 max-w-4xl mx-auto relative overflow-hidden" data-aos="zoom-in">
-          <div class="flex justify-between items-center pb-6 mb-6 border-b border-slate-100">
-            <div>
-              <p class="text-xs text-slate-400 font-semibold">TAMPILAN DEMO DASHBOARD</p>
-              <h3 class="text-lg font-bold text-slate-900">Ringkasan Keuangan Bulanan</h3>
-            </div>
-            <span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
-              <span class="w-2 h-2 bg-emerald-500 rounded-full animate-ping"></span> Real-time Sync
-            </span>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-            <div class="bg-slate-900 text-white p-5 rounded-2xl">
-              <p class="text-xs text-slate-400">TOTAL PENGELUARAN</p>
-              <p class="text-2xl font-bold mt-1 text-emerald-400">Rp1.643.000</p>
-            </div>
-            <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100">
-              <p class="text-xs text-slate-400">TOTAL PEMASUKAN</p>
-              <p class="text-2xl font-bold mt-1 text-indigo-600">Rp20.000.000</p>
-            </div>
-            <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100">
-              <p class="text-xs text-slate-400">SISA ANGGARAN</p>
-              <p class="text-2xl font-bold mt-1 text-slate-800">Rp18.357.000</p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-            <div class="flex flex-col items-center justify-center p-4 bg-slate-50 rounded-2xl">
-              <div class="w-48 h-48">
-                <canvas id="landingPreviewChart"></canvas>
-              </div>
-            </div>
-
-            <div class="space-y-4">
-              <h4 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Persentase Pengeluaran</h4>
-              <div>
-                <div class="flex justify-between text-xs font-bold mb-1">
-                  <span>Belanja & Hobi</span>
-                  <span class="text-amber-500">Rp641.000 (39%)</span>
-                </div>
-                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div class="bg-amber-400 h-full rounded-full" style="width: 39%"></div>
-                </div>
-              </div>
-
-              <div>
-                <div class="flex justify-between text-xs font-bold mb-1">
-                  <span>Makanan & Kuliner</span>
-                  <span class="text-emerald-500">Rp639.000 (39%)</span>
-                </div>
-                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div class="bg-emerald-500 h-full rounded-full" style="width: 39%"></div>
-                </div>
-              </div>
-
-              <div>
-                <div class="flex justify-between text-xs font-bold mb-1">
-                  <span>Hiburan & Rekreasi</span>
-                  <span class="text-sky-500">Rp175.000 (11%)</span>
-                </div>
-                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div class="bg-sky-400 h-full rounded-full" style="width: 11%"></div>
-                </div>
-              </div>
-
-              <div class="pt-2">
-                <button onclick="showPage('auth-page')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs py-3.5 rounded-xl shadow-md transition-all text-center">
-                  Gunakan Buat Keuanganmu Sekarang →
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- FAQ SECTION (REVISED & EXPANDED, JAWABAN GRATIS DIHAPUS) -->
-    <section id="faq" class="py-16 bg-white border-t border-slate-200/60">
-      <div class="max-w-4xl mx-auto px-6">
-        <div class="text-center mb-12" data-aos="fade-up">
-          <h2 class="text-3xl font-black text-slate-900">Pertanyaan Sering Diajukan (FAQ)</h2>
-          <p class="text-slate-500 text-sm mt-2">Semua hal yang perlu kamu ketahui tentang FinTrafic.</p>
-        </div>
-
-        <div class="space-y-4" data-aos="fade-up">
-          <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200/80">
-            <h4 class="font-bold text-slate-900 text-sm mb-1">Apakah data pencatatan saya bisa diakses orang lain?</h4>
-            <p class="text-xs text-slate-500">Sama sekali tidak. Setiap nomor WhatsApp tersambung ke ruang penyimpanan terisolasi secara privat. Sistem kami tidak membagikan data keuangan pengguna ke pihak mana pun.</p>
-          </div>
-
-          <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200/80">
-            <h4 class="font-bold text-slate-900 text-sm mb-1">Bagaimana cara kerja FinTrafic mencatat keuangan dari WA?</h4>
-            <p class="text-xs text-slate-500">Cukup kirimkan pesan singkat mengenai transaksi kamu ke nomor resmi WhatsApp FinTrafic. AI kami secara otomatis mengekstrak angka, tanggal, serta kategori transaksi lalu mengupdatenya ke dashboard web kamu.</p>
-          </div>
-
-          <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200/80">
-            <h4 class="font-bold text-slate-900 text-sm mb-1">Bagaimana jika AI salah mengenali nominal atau kategori transaksi?</h4>
-            <p class="text-xs text-slate-500">Kamu bisa langsung merevisi transaksi tersebut via balasan chat WA (contoh: "ubah kategori ke Makanan") atau mengubahnya secara manual langsung di halaman dashboard web kapan saja.</p>
-          </div>
-
-          <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200/80">
-            <h4 class="font-bold text-slate-900 text-sm mb-1">Apakah saya harus mengunduh aplikasi tambahan di HP?</h4>
-            <p class="text-xs text-slate-500">Tidak perlu. FinTrafic berjalan penuh di dalam aplikasi WhatsApp yang sudah kamu miliki, sehingga hemat ruang memori HP dan tidak membuat HP lemot.</p>
-          </div>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="bg-slate-900 text-slate-400 py-8 text-center text-xs">
-      <p>© 2026 FinTrafic. Smart Automated Financial Dashboard.</p>
-    </footer>
-
-  </div>
-
-
-  <!-- ==================== PAGE 2: VERIFIKASI / LOGIN WA ==================== -->
-  <div id="auth-page" class="hidden min-h-screen flex flex-col items-center justify-center p-4">
-    <div class="bg-white p-8 rounded-3xl shadow-xl max-w-md w-full text-center border border-slate-100 relative">
-      <button onclick="showPage('landing-page')" class="absolute top-4 left-4 text-xs font-bold text-slate-400 hover:text-slate-600">
-        ← Kembali
-      </button>
-
-      <div class="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-white font-black text-2xl shadow-lg shadow-indigo-200">
-        FT
-      </div>
-      
-      <h1 class="text-2xl font-bold text-slate-900 mb-2">Verifikasi Akun FinTrafic</h1>
-      <p class="text-sm text-slate-500 mb-6">Hubungkan nomor WhatsApp untuk membuka akses dashboard.</p>
-
-      <div class="bg-slate-50 p-4 rounded-2xl text-left mb-4 border border-slate-100">
-        <div class="flex items-center gap-3">
-          <span class="w-7 h-7 bg-indigo-600 text-white rounded-full flex items-center justify-center text-sm font-bold">1</span>
-          <div>
-            <p class="text-sm font-semibold text-slate-800">Kirim Chat Verifikasi</p>
-            <p class="text-xs text-slate-500">Klik tombol untuk membuka aplikasi WhatsApp.</p>
-          </div>
-        </div>
-        
-        <a href="https://wa.me/6281234567890?text=Verifikasi%20kode%20FINTRAFIC" target="_blank" 
-           class="mt-3 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-md shadow-indigo-200 transition-all">
-          Buka WhatsApp
-        </a>
-      </div>
-
-      <button onclick="showPage('dashboard-page')" class="text-xs text-indigo-600 font-bold underline hover:text-indigo-700">
-        [Demo Mode]: Langsung Masuk ke Dashboard Utama
-      </button>
-    </div>
-  </div>
-
-
-  <!-- ==================== PAGE 3: DASHBOARD AKTUAL USER ==================== -->
-  <div id="dashboard-page" class="hidden min-h-screen pb-12">
-    <nav class="bg-white border-b border-slate-100 sticky top-0 z-10">
-      <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
-        <div class="flex items-center gap-2 cursor-pointer" onclick="showPage('landing-page')">
-          <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-bold text-lg">FT</div>
-          <span class="font-bold text-lg text-slate-900">FinTrafic</span>
-        </div>
-        <button onclick="showPage('landing-page')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold py-2 px-3 rounded-lg transition-all">
-          Keluar
-        </button>
-      </div>
-    </nav>
-
-    <main class="max-w-4xl mx-auto px-4 mt-6 space-y-6">
-      <div class="flex justify-between items-center bg-white p-4 rounded-2xl border border-slate-100">
-        <div>
-          <p class="text-xs text-slate-400">Periode Aktif</p>
-          <p class="text-base font-bold text-slate-800">September 2026</p>
-        </div>
-        <span class="bg-emerald-50 text-emerald-600 text-xs font-semibold px-3 py-1.5 rounded-full border border-emerald-100 flex items-center gap-1">
-          <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span> WhatsApp Sync Active
-        </span>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="bg-slate-900 text-white p-5 rounded-2xl shadow-lg">
-          <p class="text-xs text-slate-400 font-medium">TOTAL PENGELUARAN</p>
-          <h2 id="total-expense" class="text-2xl font-bold mt-1 text-emerald-400">Rp1.643.000</h2>
-        </div>
-        <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-xs text-slate-400 font-medium">PEMASUKAN</p>
-          <h2 id="total-income" class="text-2xl font-bold text-indigo-600 mt-1">Rp20.000.000</h2>
-        </div>
-        <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
-          <p class="text-xs text-slate-400 font-medium">SISA ANGGARAN</p>
-          <h2 id="remaining-money" class="text-2xl font-bold text-slate-800 mt-1">Rp18.357.000</h2>
-        </div>
-      </div>
-
-      <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col items-center">
-        <h3 class="text-sm font-bold text-slate-800 self-start mb-4">Grafik Distribusi Pengeluaran</h3>
-        <div class="w-64 h-64">
-          <canvas id="mainDashboardChart"></canvas>
-        </div>
-      </div>
-    </main>
-  </div>
-
-
-  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
-  <script>
-    // Init AOS Animate on Scroll
-    AOS.init({ duration: 700, once: true });
-
-    // Page Router
-    function showPage(pageId) {
-      document.getElementById('landing-page').classList.add('hidden');
-      document.getElementById('auth-page').classList.add('hidden');
-      document.getElementById('dashboard-page').classList.add('hidden');
-      
-      document.getElementById(pageId).classList.remove('hidden');
-      if (pageId === 'dashboard-page' && !mainChart) {
-        initMainChart();
-      }
-    }
-
-    // Scroll & Focus to Simulator Input Box
-    function focusSimulatorInput() {
-      const simSection = document.getElementById('simulasi');
-      const inputEl = document.getElementById('sim-input');
-      const containerEl = document.getElementById('input-container');
-
-      simSection.scrollIntoView({ behavior: 'smooth' });
-
-      setTimeout(() => {
-        inputEl.focus();
-        containerEl.classList.add('highlight-ring');
-        
-        setTimeout(() => {
-          containerEl.classList.remove('highlight-ring');
-        }, 3000);
-      }, 500);
-    }
-
-    // Interactive WA Chat Simulation
-    function runSimChat() {
-      const input = document.getElementById('sim-input');
-      const chatBox = document.getElementById('sim-chat-box');
-      const val = input.value.trim();
-      
-      if (!val) return;
-
-      const userBubble = document.createElement('div');
-      userBubble.className = "bg-[#dcf8c6] p-2.5 rounded-xl shadow-sm max-w-[85%] ml-auto chat-bubble text-slate-800";
-      userBubble.innerText = val;
-      chatBox.appendChild(userBubble);
-
-      input.value = '';
-      chatBox.scrollTop = chatBox.scrollHeight;
-
-      setTimeout(() => {
-        const botBubble = document.createElement('div');
-        botBubble.className = "bg-white p-2.5 rounded-xl shadow-sm max-w-[88%] chat-bubble font-medium text-indigo-950 border border-slate-100";
-        botBubble.innerHTML = "✅ <b>Pencatatan Berhasil!</b><br>AI mendeteksi transaksi ini dan memperbarui grafik dashboard bulananmu.";
-        chatBox.appendChild(botBubble);
-        chatBox.scrollTop = chatBox.scrollHeight;
-      }, 700);
-    }
-
-    // Live Notification Pop-Up Generator (Bikin landing page terasa dinamis & ramai)
-    const mockActivities = [
-      { title: "User baru mencatat", desc: '"Beli Token PLN 100k"' },
-      { title: "User baru mencatat", desc: '"Beli Kopi Janji Jiwa 25k"' },
-      { title: "User baru mencatat", desc: '"Gaji Bulanan Masuk 6.500.000"' },
-      { title: "User baru mencatat", desc: '"Bensin Pertamax 50rb"' }
-    ];
-
-    function triggerLivePopUp() {
-      const popup = document.getElementById('live-popup');
-      const title = document.getElementById('popup-title');
-      const desc = document.getElementById('popup-desc');
-
-      const rand = mockActivities[Math.floor(Math.random() * mockActivities.length)];
-      title.innerText = rand.title;
-      desc.innerHTML = `${rand.desc} • <span class="text-indigo-600 font-semibold">Baru saja</span>`;
-
-      popup.classList.remove('translate-y-20', 'opacity-0');
-      popup.classList.add('translate-y-0', 'opacity-100');
-
-      setTimeout(() => {
-        popup.classList.remove('translate-y-0', 'opacity-100');
-        popup.classList.add('translate-y-20', 'opacity-0');
-      }, 3500);
-    }
-
-    // Popup interval setiap 10 detik
-    setInterval(triggerLivePopUp, 10000);
-
-    // Initialize Charts
-    let landingChart = null;
-    let mainChart = null;
-
-    function initCharts() {
-      const ctxPreview = document.getElementById('landingPreviewChart').getContext('2d');
-      landingChart = new Chart(ctxPreview, {
-        type: 'doughnut',
-        data: {
-          labels: ['Belanja', 'Makanan', 'Hiburan', 'Lainnya'],
-          datasets: [{
-            data: [641000, 639000, 175000, 188000],
-            backgroundColor: ['#f59e0b', '#10b981', '#38bdf8', '#6366f1'],
-            borderWidth: 0
-          }]
-        },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '72%' }
-      });
-    }
-
-    function initMainChart() {
-      const ctxMain = document.getElementById('mainDashboardChart').getContext('2d');
-      mainChart = new Chart(ctxMain, {
-        type: 'doughnut',
-        data: {
-          labels: ['Belanja', 'Makanan', 'Hiburan', 'Transportasi'],
-          datasets: [{
-            data: [641000, 639000, 175000, 74000],
-            backgroundColor: ['#f59e0b', '#10b981', '#38bdf8', '#6366f1'],
-            borderWidth: 0
-          }]
-        },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '70%' }
-      });
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      initCharts();
-      setTimeout(triggerLivePopUp, 2000);
-    });
-  </script>
-  <script>
-    const SUPABASE_URL = 'https://eyaelnppfgwgkkhkhajg.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_tO1tUlLJ8Bn4UQW6HVJMnQ_NMrZMwDc';             
-    
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    console.log('Supabase berhasil terhubung!');
-  </script>
-</body>
-</html>
+<html lang="id"><head><meta charset="utf-8"><title>Mapping FG Warehouse</title>
+<meta name="claude:search" content="Prototipe aplikasi gudang untuk memetakan pallet barang jadi (finished goods) di rak. Stock keeper memasukkan nomor pallet per level, QC merilis pallet inkubasi, dan dashboard menampilkan peta rak, antrean FIFO, dan nomor pallet yang hilang. Tampilan mobile dengan data contoh, mirip aplikasi WMS sederhana.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f6;--cd:#fff;--tx:#10222f;--mu:#5d7183;--bd:#d9e3ea;--ac:#0b6e86;--ak:#e0f4f9;--ek:#e3eaef;--ik:#f5c518;--rl:#2fb36b;--hd:#e5484d;--st:#10222f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1620;--cd:#12232f;--tx:#e5eff5;--mu:#8ba2b3;--bd:#22384a;--ac:#38bdd8;--ak:#0e3341;--ek:#1d3242;--st:#e5eff5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a1620;--cd:#12232f;--tx:#e5eff5;--mu:#8ba2b3;--bd:#22384a;--ac:#38bdd8;--ak:#0e3341;--ek:#1d3242;--st:#e5eff5;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;padding-bottom:84px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px 6px}header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:-.3px}header small{display:block;color:var(--mu);font-size:12px;font-weight:400}
+.sp{flex:1}.bd{font-size:11px;background:var(--ak);color:var(--ac);padding:3px 8px;border-radius:99px;font-weight:600}
+.ic{border:1px solid var(--bd);background:var(--cd);color:var(--tx);border-radius:10px;height:36px;padding:0 10px;font:inherit;font-size:13px}
+main{padding:8px 16px;max-width:760px;margin:0 auto}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px;font-weight:800}p{margin:4px 0}.mu{color:var(--mu);font-size:13px}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.kp div{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:12px}
+.kp b{display:block;font-size:26px;font-weight:800;letter-spacing:-1px}.kp span{font-size:12px;color:var(--mu)}
+.kp .hi{background:var(--st);color:var(--cd);border:0}.kp .hi span{color:inherit;opacity:.75}
+.br{margin:10px 0}.br>b{font-size:13px;font-weight:600}.bar{display:flex;height:26px;border-radius:8px;overflow:hidden;background:var(--ek);margin-top:4px}
+.bar i{font-style:normal;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;color:#10222f}
+.s-ik{background:var(--ik)}.s-rl{background:var(--rl)}.s-hd{background:var(--hd);color:#fff!important}.s-ek{background:var(--ek)}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-top:8px}.lg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c)}
+.ag{display:flex;align-items:flex-end;gap:10px;height:90px}.ag div{flex:1;text-align:center;font-size:11px;color:var(--mu)}.ag i{display:block;background:var(--ac);border-radius:6px 6px 0 0;margin-bottom:4px;min-height:3px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--bd)}.row:first-of-type{border-top:0}.row>div{flex:1;min-width:0}
+.row b{font-weight:600}.tag{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--ak);color:var(--ac);font-weight:600;white-space:nowrap}.tag.g{background:#d3f3e1;color:#14683a}.tag.w{background:#fdeacb;color:#8a5200}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.chip,.chp{border:1px solid var(--bd);background:var(--cd);color:var(--tx);border-radius:99px;padding:8px 14px;font:inherit;font-size:14px;min-height:40px}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}.chp{padding:4px 10px;min-height:0;font-size:13px;background:var(--ak);border:0}
+.rk{display:flex;flex-direction:column;gap:6px}.lv{display:flex;gap:6px;align-items:stretch}.lv>span{width:26px;font-size:12px;color:var(--mu);display:flex;align-items:center}
+.cell{flex:1;min-height:58px;border-radius:10px;border:0;padding:4px 2px;font:inherit;color:#10222f;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.cell b{font-size:17px;font-weight:800}.cell small{font-size:10px;opacity:.8}.cell.s-hd{color:#fff}div.cell{border:1px dashed var(--bd);background:transparent}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px;font-weight:600}select,input[type=text],input[type=date],input[type=number]{width:100%;height:46px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);font:inherit;padding:0 12px}
+.g2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.g2 label{margin-top:10px}
+.btn{width:100%;height:50px;border:0;border-radius:14px;background:var(--ac);color:#fff;font:inherit;font-weight:800;font-size:15px;margin-top:12px}.btn:disabled{opacity:.35}.btn.o{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+.er{color:var(--hd);font-size:13px;font-weight:600}.wn{background:#fdeacb;color:#6b4200;border-radius:10px;padding:10px;font-size:13px;margin-top:8px}
+.ck{width:22px;height:22px;accent-color:var(--ac);flex:none}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--cd);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+nav button{flex:1;border:0;background:none;color:var(--mu);font:inherit;font-size:11px;font-weight:600;padding:6px 0;border-radius:10px}nav button.on{color:var(--ac);background:var(--ak)}
+nav svg{display:block;margin:0 auto 2px;width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ov{position:fixed;inset:0;background:rgba(0,10,20,.5);z-index:20}.sh{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--cd);border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));max-width:760px;margin:0 auto;animation:up .2s}
+@keyframes up{from{transform:translateY(30px);opacity:0}}.sh h3{margin:0 0 6px;font-size:17px}.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px;margin:10px 0}.kv span{color:var(--mu)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--st);color:var(--cd);padding:10px 16px;border-radius:99px;font-size:13px;font-weight:600;z-index:30;display:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin:8px 0}.col{height:52px;border:1px solid var(--bd);border-radius:10px;background:linear-gradient(to top,#7fc8da var(--f),var(--ek) var(--f));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:inherit;color:var(--tx);padding:0}.col b{background:var(--cd);border-radius:6px;padding:0 6px;font-size:14px}.col small{background:var(--cd);border-radius:6px;padding:0 4px;font-size:10px}.col.on{outline:2px solid var(--tx);outline-offset:1px}.sc{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.sc .chip{flex:none;min-width:44px;padding:8px 12px}.nms{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:4px}.nm{height:36px;border:0;border-radius:8px;font:inherit;font-size:12px;font-weight:600;color:#10222f}.nm.ou{background:var(--ek);color:var(--mu)}.nm.bl{background:transparent;border:1px dashed var(--hd);color:var(--hd)}.nm.s-hd{color:#fff}textarea{width:100%;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);font:inherit;padding:10px 12px}.lb{width:34px;flex:none;border:1px solid var(--bd);background:var(--cd);color:var(--ac);border-radius:8px;font:inherit;font-size:12px;font-weight:800}summary{cursor:pointer}details p{font-size:13px}
+@media(prefers-reduced-motion:reduce){.sh{animation:none}}
+/* Tampilan v2: gaya papan sinyal gudang, kertas hangat, tinta hitam, huruf kondensed + mono */
+:root{--bg:#ece9e0;--cd:#f9f8f3;--tx:#17191d;--mu:#6a685f;--bd:#c9c4b6;--ac:#17191d;--onac:#fff;--ak:#e2ded1;--ek:#dedacd;--ik:#e9b500;--rl:#2e9060;--hd:#c8382b;--st:#17191d;--fh:"Barlow Condensed","Arial Narrow",sans-serif;--fm:"IBM Plex Mono",ui-monospace,monospace}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141619;--cd:#1c1f23;--tx:#ecebe5;--mu:#999789;--bd:#383b40;--ac:#ecebe5;--onac:#141619;--ak:#2a2d32;--ek:#2a2d32;--st:#ecebe5}}
+:root[data-theme="dark"]{--bg:#141619;--cd:#1c1f23;--tx:#ecebe5;--mu:#999789;--bd:#383b40;--ac:#ecebe5;--onac:#141619;--ak:#2a2d32;--ek:#2a2d32;--st:#ecebe5}
+body{font-family:"Barlow",system-ui,sans-serif;font-size:16px}
+header{border-bottom:2px solid var(--tx);padding:12px 16px 10px}header h1{font-family:var(--fh);font-size:27px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}header small{font-size:12px}
+.bd{border-radius:3px;background:var(--ik);color:#17191d;font-family:var(--fh);font-size:13px;letter-spacing:.5px;text-transform:uppercase;padding:3px 9px}.ic{border-radius:4px}
+.card,.kp div{border-radius:4px;background:var(--cd);border:1px solid var(--bd)}h2{font-family:var(--fh);text-transform:uppercase;letter-spacing:.7px;font-size:18px;font-weight:600}
+.kp b{font-family:var(--fm);font-weight:500;letter-spacing:-1.5px}.kp .hi{background:var(--tx);color:var(--bg);border:0}
+.btn,.chip.on{background:var(--ac);color:var(--onac);border-color:var(--ac)}.btn{border-radius:4px;font-family:var(--fh);text-transform:uppercase;letter-spacing:.6px;font-size:17px;font-weight:600}.btn.o{background:transparent;color:var(--tx);border:1.5px solid var(--tx)}
+.chip{border-radius:4px;font-family:var(--fh);font-size:16px;font-weight:600;letter-spacing:.3px}select,input[type=text],input[type=date],input[type=number],textarea{border-radius:4px}
+nav{border-top:2px solid var(--tx)}nav button{border-radius:0;font-family:var(--fh);font-size:13px;letter-spacing:.5px;text-transform:uppercase}nav button.on{background:var(--tx);color:var(--bg)}
+.cell,.col,.nm,.tag,.bar,.chp{border-radius:3px}.cell b,.nm,.col b,.chp{font-family:var(--fm)}.cell b{font-weight:500}.tag{font-family:var(--fh);font-size:13px;letter-spacing:.4px;text-transform:uppercase}.ck{accent-color:var(--tx)}.sh{border-radius:8px 8px 0 0}
+.plan{overflow-x:auto;padding:4px 0 10px}.pair{display:flex;flex-direction:column;gap:1px;margin-bottom:14px;width:max-content}.pair.hz{flex-direction:row;gap:18px}.pair.hz .strip{align-items:flex-start}
+.strip{display:flex;gap:2px;align-items:center}.sl{width:16px;font:700 13px var(--fh);color:var(--mu)}
+.pc{position:relative;flex:none;width:15px;height:30px;border:1px solid rgba(0,0,0,.3);background:var(--z);padding:0;border-radius:1px;overflow:hidden}.pc i{position:absolute;left:0;right:0;bottom:0;background:var(--s)}.pc.on{outline:2px solid var(--tx);outline-offset:1px;z-index:2}.pc{width:17px}.pn{position:absolute;top:7px;left:0;right:0;text-align:center;font:500 8.5px/1 var(--fm);color:#17191d;text-shadow:0 0 2px #fff,0 0 2px #fff;z-index:1;pointer-events:none}.pc.mm::before{content:"";position:absolute;top:0;left:0;right:0;height:5px;background:repeating-linear-gradient(45deg,#c8382b 0 2px,#fff 2px 4px);z-index:1}
+.zl{display:flex;gap:12px;flex-wrap:wrap;font:600 12px var(--fh);letter-spacing:.5px;text-transform:uppercase;color:var(--mu)}.zl span::before{content:"";display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px;background:var(--c);border:1px solid rgba(0,0,0,.3)}
+.kartu{background:#fff;color:#000;border:1px solid #000;padding:14px;margin-bottom:14px}.kh{text-align:center;margin-bottom:8px}.kt{width:100%;border-collapse:collapse}.kt td,.kt th{border:1px solid #000;padding:6px;text-align:center;font-size:14px}.kt td b{font-family:var(--fm)}.kt td small{display:block;font-size:10px}.kf{font-size:11px;margin-top:8px}
+.fifo{display:grid;grid-template-columns:1.3fr 1.1fr .8fr 1fr;border:2px solid #000;margin-bottom:8px}.fifo>div{padding:6px 8px;border-right:1px solid #000;text-align:center}.fifo>div:last-child{border:0}.fifo small{display:block;font-size:10px;letter-spacing:.6px;text-transform:uppercase}.fifo b{display:block;font:600 20px var(--fm)}.fifo .stp{min-height:56px;color:#777}
+.sheet.wrap{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.sheet.lblg{grid-template-columns:repeat(3,1fr)}.kartu.lbl{margin:0;text-align:center;padding:8px;break-inside:avoid}.kartu.lbl .big{display:block;font:700 40px/1 var(--fh)}.kartu.lbl .qr svg{width:92px;height:92px;margin:6px auto;display:block}.kartu.lbl small{font-size:11px}.kartu.sm{margin:0;font-size:14px}.kartu.sm .no{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.kartu.sm .no span{border:1px solid #000;padding:2px 7px;font:600 16px var(--fm)}.kartu.sm .no small{font-size:11px;width:100%}
+@media print{header,nav,.noprint,#toast,#sheet,.ov{display:none!important}body{background:#fff;padding:0}main{max-width:none;padding:0}.kartu{break-inside:avoid;margin:0 0 8mm}.sheet:not(.wrap) .kartu{page-break-after:always}@page{size:A4;margin:10mm}}
+.gt{width:100%;border-collapse:collapse;margin:6px 0}.gt th,.gt td{border:1px solid var(--bd);text-align:center;padding:2px;font-size:14px}.gt td.ex{background:var(--bd);color:#17191d;font-weight:600}.gt input{width:100%;min-width:42px;height:38px;padding:2px;text-align:center;border-radius:2px}.gt .p1{outline:2px solid var(--ik);outline-offset:-2px}
+</style></head><body>
+<header><div><h1>Mapping FG</h1><small>TFJ Pasuruan · Gudang finished goods</small></div><span class="sp"></span><button class="bd" id="md" onclick="swm()" style="border:0;font-family:inherit;cursor:pointer">Demo</button><button class="ic" onclick="theme()" aria-label="Ganti tema">Tema</button></header>
+<main id="app"></main><div id="sheet"></div><div id="toast"></div>
+<nav>
+<button data-t="dash" onclick="go('dash')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Dashboard</button>
+<button data-t="map" onclick="go('map')"><svg viewBox="0 0 24 24"><path d="M3 3v18M21 3v18M3 8h18M3 14h18M3 20h18"/></svg>Peta Rak</button>
+<button data-t="in" onclick="go('in')"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Input</button>
+<button data-t="rel" onclick="go('rel')"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Release</button>
+<button data-t="more" onclick="go('more')"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>Lainnya</button>
+</nav>
+<script>
+const TODAY='2026-12-15',INC=3,PR={tph:'TPh 350 ORI',lm:'Le Minerale 600',kc:'Kopikap'},AB={tph:'TPh',lm:'LM',kc:'KC'},ST={Inkubasi:'ik',Release:'rl',Hold:'hd'},PZ={tph:'TPH',lm:'AMDK',kc:'KOPIKAP'};
+/* Lantai: [gudang, kolom awal, kolom akhir, kedalaman, kapasitas pallet sesuai tabel] */
+const FL={A:[1,4,25,3,394],B:[1,1,17,3,306],C:[1,1,37,3,666],D:[1,1,37,3,642],E:[1,1,37,5,1110],F:[1,1,37,5,1098],G:[1,1,37,4,872],H:[1,1,37,4,888],I:[1,1,37,3,654],J:[1,1,37,3,662],K:[1,1,37,5,1098],L:[2,1,14,3,234],M:[2,1,14,3,234],N:[2,1,14,3,240],O:[2,1,14,5,390],P:[2,1,14,5,390],Q:[2,1,14,4,312],R:[2,1,14,4,312],S:[2,1,14,3,234],T:[2,1,14,3,234],U:[2,1,14,5,390],V:[2,1,22,3,393],W:[2,1,14,3,249],X:[2,1,14,3,237],Y:[2,1,19,5,560]};
+const ZN={STO:'Produk STO',AMDK:'AMDK L3 dan L10 (Le Minerale)',TPH:'Teh Pucuk Harum 350 ML',KOPIKAP:'Kopikap 200 ML',ARSIP:'Arsip dokumen',REJECT:'Reject handling',HOLD:'Produk hold'};
+function zn(f,c){if('ABCDE'.includes(f))return'STO';if('FGHIJK'.includes(f))return'AMDK';if(f=='L')return c<=6?'ARSIP':'KOPIKAP';if(f=='M')return c<=6?'ARSIP':c<=12?'KOPIKAP':c==13?'REJECT':'HOLD';if(f=='V')return c<=6?'TPH':'KOPIKAP';return'TPH'}
+const zl=f=>{const[,a,b]=FL[f];return[...new Set(Array.from({length:b-a+1},(_,i)=>ZN[zn(f,a+i)]))].join(', ')};
+let P=[],LOG=[],ID=1,tab='dash',sub='lst',sel=null,gd=2,fl='P',cl=null,RS=new Set(),OS=new Set(),OP='tph',RN='',G={pr:'tph',d:''};
+let F={pr:'tph',rk:'P14',d:'2026-12-14',ln:4,sh:0,t:'',mode:'sop',seed:1,ov:{}},PCELLS={},SLM={};
+const $=i=>document.getElementById(i),fd=d=>d.slice(8)+'-'+d.slice(5,7)+'-'+d.slice(2,4),age=d=>Math.round((Date.parse(TODAY)-Date.parse(d))/864e5),live=()=>P.filter(p=>!p.out);
+const loc=p=>p.rk+' L'+p.l+' pos'+p.b,fifo=k=>live().filter(p=>p.pr==k&&p.st=='Release').sort((a,b)=>a.d==b.d?a.no-b.no:a.d<b.d?-1:1);
+function log(t){const w=new Date();LOG.unshift({t,w:w.toTimeString().slice(0,5),u:MY});if(MODE=='live'&&DB)q(()=>DB.doc('logs/'+w.getTime()+'_'+Math.random().toString(36).slice(2,7)).set({t,w:w.getTime(),u:MY||''}))}
+function seedOld(rk,pr,dt,ok){const c={};for(let l=1;l<=6;l++)for(let b=1;b<=5;b++){if(!ok(l,b))continue;const d=dt(l);c[d]=(c[d]||0)+1;if(c[d]%11==0)c[d]++;const no=c[d];P.push({id:ID++,pr,d,no,ln:4,sh:1+((no/10)|0)%3,st:(d<='2026-12-11'||(d=='2026-12-13'&&l==3))?'Release':'Inkubasi',rk,l,b,out:0})}}
+const CT={};function ed(d,pr){const m=SLM[pr];if(!m||!d)return'';const x=new Date(d+'T00:00:00Z'),day=x.getUTCDate();x.setUTCDate(1);x.setUTCMonth(x.getUTCMonth()+m);x.setUTCDate(Math.min(day,new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate()));return x.toISOString().slice(0,10)}
+function seed(f,pr,fr){const[g,c1,c2,dp]=FL[f],n=c2-c1+1,k=Math.max(1,Math.round(n*fr));for(let c=c1;c<c1+k&&c<=c2;c++){const z=zn(f,c);if(z!=PZ[pr]&&z!='STO')continue;const dd=8+Math.min(6,Math.floor((c-c1)/k*7)),d='2026-12-'+(dd<10?'0':'')+dd,last=c==c1+k-1&&k>1;for(let l=1;l<=(last?3:6);l++)for(let b=1;b<=dp;b++){const key=pr+d;CT[key]=(CT[key]||0)+1;if(CT[key]%97==0)CT[key]++;const no=CT[key];P.push({id:ID++,pr,d,no,ln:pr=='tph'?4:pr=='lm'?10:5,sh:1+((no/10)|0)%3,st:age(d)>=4?'Release':'Inkubasi',e:ed(d,pr),rk:f+c,l,b,out:0})}}}
+'NOPQRSTUWXY'.split('').forEach(f=>seed(f,'tph',.8));seed('V','tph',.8);seed('V','kc',.8);seed('L','kc',.8);seed('M','kc',.8);'FGHIJK'.split('').forEach(f=>seed(f,'lm',.75));'ABC'.split('').forEach(f=>seed(f,'lm',.3));
+P.filter(p=>p.rk=='P3'&&p.l==2).slice(0,3).forEach(p=>p.st='Hold');
+
+
+
+function groups(){const m={};P.forEach(p=>m[p.pr+'|'+p.d]={pr:p.pr,d:p.d});return Object.values(m)}
+function gapsOf(pr,d){const a=P.filter(p=>p.pr==pr&&p.d==d),mx=Math.max(0,...a.map(p=>p.no)),s=new Set(a.map(p=>p.no)),r=[];for(let i=1;i<=mx;i++)if(!s.has(i))r.push(i);return r}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',2200)}
+function theme(){const r=document.documentElement,d=r.dataset.theme?r.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=d?'light':'dark'}
+function go(t){tab=t;RT=null;sel=null;render();scrollTo(0,0)}
+function render(){hd();$('app').innerHTML=RT?statusv(RT):({dash,map:mapv,in:inp,rel,more})[tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));$('sheet').innerHTML=sel&&P.some(x=>x.id==sel&&!x.out)?sheet():(sel=null,PL?pgSheet():'');if(tab=='in')pv();if(tab=='more'&&sub=='out')okb()}
+/* Dashboard */
+function dash(){const L=live(),n=s=>L.filter(p=>p.st==s).length,siap=L.filter(p=>p.st=='Inkubasi'&&age(p.d)>=INC).length,gp=groups().reduce((a,g)=>a+gapsOf(g.pr,g.d).length,0),CAPT=Object.values(FL).reduce((a,x)=>a+x[4],0),occ=Math.round(L.length/CAPT*100),gb=[1,2].map(g=>{const cap=Object.values(FL).filter(x=>x[0]==g).reduce((a,x)=>a+x[4],0),u=L.filter(p=>FL[p.rk[0]][0]==g).length;return`<div class="br"><b>Gudang FG ${g} <span class="mu">${u} dari ${cap} pallet</span></b><div class="bar"><i style="width:${Math.max(8,u/cap*100)}%;background:var(--ac);color:#fff">${Math.round(u/cap*100)}%</i></div></div>`}).join('');
+const mx=Math.max(...Object.keys(PR).map(k=>L.filter(p=>p.pr==k).length));
+const bars=Object.keys(PR).map(k=>{const a=L.filter(p=>p.pr==k);return`<div class="br"><b>${PR[k]} <span class="mu">${a.length} pallet</span></b><div class="bar">${['Release','Inkubasi','Hold'].map(s=>{const c=a.filter(p=>p.st==s).length;return c?`<i class="s-${ST[s]}" style="width:${c/mx*100}%">${c}</i>`:''}).join('')}</div></div>`}).join('');
+const bk=[[0,1,'0–1 hr'],[2,3,'2–3 hr'],[4,7,'4–7 hr'],[8,99,'>7 hr']].map(([a,z,t])=>[t,L.filter(p=>age(p.d)>=a&&age(p.d)<=z).length]),bm=Math.max(1,...bk.map(x=>x[1]));
+const ff=Object.keys(PR).flatMap(k=>fifo(k).slice(0,2)).sort((a,b)=>a.d<b.d?-1:1);
+return`${MODE=='live'&&!P.length?'<div class="card"><h2>Database masih kosong</h2><p class="mu">Mulai dari menu Input untuk mencatat pallet pertama. Semua perangkat yang membuka halaman ini akan melihat perubahannya langsung. Ingin lihat contoh isi dulu? Ketuk tombol Live di pojok atas untuk pindah ke Demo.</p></div>':''}<div class="kp"><div class="hi"><b>${L.length}</b><span>Pallet di gudang</span></div><div><b>${occ}%</b><span>Okupansi gudang</span></div><div><b>${siap}</b><span>Siap release</span></div><div><b>${gp}</b><span>Nomor bolong</span></div></div>
+${(()=>{const m={};L.filter(mis).forEach(p=>(m[p.rk]=m[p.rk]||new Set()).add(PR[p.pr]));const k=Object.keys(m);return k.length?`<div class="card"><h2>Perlu dicek: tidak sesuai mapping</h2><p class="mu">${k.length} plong berisi produk di zona yang bukan peruntukannya.</p>${k.slice(0,8).map(r=>`<div class="row"><b>${r}</b><span class="mu">${[...m[r]].join(', ')} di zona ${ZN[zn(r[0],+r.slice(1))]}</span><button class="chip" onclick="goPl('${r}')">Lihat</button></div>`).join('')}</div>`:''})()}<div class="card"><h2>Okupansi gudang</h2>${gb}</div><div class="card"><h2>Stok per produk</h2>${bars}<div class="lg"><span style="--c:var(--rl)">Release ${n('Release')}</span><span style="--c:var(--ik)">Inkubasi ${n('Inkubasi')}</span><span style="--c:var(--hd)">Hold ${n('Hold')}</span></div></div>
+<div class="card"><h2>Umur stok</h2><div class="ag">${bk.map(x=>`<div><i style="height:${x[1]/bm*70}px"></i>${x[1]}<br>${x[0]}</div>`).join('')}</div></div>
+<div class="card"><h2>Ambil dulu (FIFO)</h2>${ff.length?'':'<p class="mu">Belum ada pallet berstatus Release.</p>'}${ff.map(p=>`<div class="row"><div><b>${PR[p.pr]} · No. ${p.no}</b><p class="mu">Produksi ${fd(p.d)} · ${loc(p)}</p></div><span class="tag w">${age(p.d)} hari</span></div>`).join('')}</div>`}
+/* Peta rak */
+const ZC={STO:'#cddca4',AMDK:'#a8c9e6',TPH:'#eeaea6',KOPIKAP:'#f0c18c',ARSIP:'#ffffff',REJECT:'#6f93b8',HOLD:'#efd75f'},PLAN={1:[['A','B','h'],['C','D'],['E','F'],['G','H'],['I','J'],['K']],2:[['L'],['M'],['N','O'],['P','Q'],['R','S'],['T','U'],['V'],['W','X'],['Y']]};let MV='den';
+function mapv(){return`<div class="chips">${[['den','Denah gudang'],['lan','Per rak']].map(([k,t])=>`<button class="chip ${MV==k?'on':''}" onclick="MV='${k}';render()">${t}</button>`).join('')}</div>`+(MV=='den'?denahv():mapvL())}
+function denahv(){const cnt={};live().forEach(p=>{const o=cnt[p.rk]||(cnt[p.rk]={n:0,ik:0,hd:0,mm:0});o.n++;if(p.st=='Inkubasi')o.ik++;if(p.st=='Hold')o.hd++;if(mis(p))o.mm++});
+const strip=f=>{const[,c1,c2,dp]=FL[f];let s='';for(let c=c1;c<=c2;c++){const o=cnt[f+c],h=o?Math.min(100,Math.round(o.n/(dp*6)*100)):0;s+=`<button class="pc ${cl==c&&fl==f?'on':''} ${o&&o.mm?'mm':''}" style="--z:${ZC[zn(f,c)]};--s:${o&&o.hd?'var(--hd)':o&&o.ik?'var(--ik)':'var(--rl)'}" title="${f}${c}" onclick="fl='${f}';cl=${c};render()">${o?`<i style="height:${h}%"></i>`:''}<b class="pn">${c}</b></button>`}return`<div class="strip"><span class="sl">${f}</span>${s}</div>`};
+const pl=PLAN[gd].map(g=>`<div class="pair ${g.includes('h')?'hz':''}">${g.filter(x=>x!='h').map(strip).join('')}</div>`).join('');
+return`<div class="chips">${[1,2].map(g=>`<button class="chip ${g==gd?'on':''}" onclick="gd=${g};cl=null;render()">Gudang FG ${g}</button>`).join('')}</div><div class="card"><h2>Denah gudang FG ${gd}</h2><div class="plan">${pl}</div><div class="zl">${Object.entries(ZN).map(([k,t])=>`<span style="--c:${ZC[k]}">${t}</span>`).join('')}</div><div class="zl" style="margin-top:8px"><span style="--c:var(--rl)">Semua Release</span><span style="--c:var(--ik)">Ada Inkubasi</span><span style="--c:var(--hd)">Ada Hold</span><span style="--c:repeating-linear-gradient(45deg,#c8382b 0 2px,#fff 2px 4px)">Tidak sesuai mapping</span></div><p class="mu">Angka kecil di tiap kotak = nomor kolom, jadi kode plong = huruf rak + angka (contoh: rak P, angka 14 = P14). Satu kotak = satu plong (kolom rak). Tinggi warna = keterisian. Ketuk kotak untuk melihat isinya. Susunan denah mengikuti gambar layout gudang, sebagian masih perkiraan.</p></div>${cl?colv():''}`}
+function mapvL(){const GL=Object.keys(FL).filter(f=>FL[f][0]==gd);if(!FL[fl]||FL[fl][0]!=gd)fl=GL[0];const[,c1,c2,dp,cap]=FL[fl],cnt={};let sl=0;live().forEach(p=>{if(p.rk[0]==fl){cnt[p.rk]=(cnt[p.rk]||0)+1;sl++}});let t='';for(let c=c1;c<=c2;c++){const k=cnt[fl+c]||0;t+=`<button class="col ${cl==c?'on':''}" style="--f:${Math.round(k/(dp*6)*100)}%" onclick="cl=${c};render()"><b>${c}</b>${k?`<small>${k}</small>`:''}</button>`}
+return`<div class="chips">${[1,2].map(g=>`<button class="chip ${g==gd?'on':''}" onclick="gd=${g};cl=null;render()">Gudang FG ${g}</button>`).join('')}</div><div class="chips sc">${GL.map(f=>`<button class="chip ${f==fl?'on':''}" onclick="fl='${f}';cl=null;render()">${f}</button>`).join('')}</div><div class="card"><h2>Rak ${fl} <span class="mu">${sl} dari ${cap} pallet</span></h2><p class="mu">Kedalaman ${dp} pallet · 6 level · ${zl(fl)}</p><div class="cols">${t}</div><p class="mu">Warna kolom menunjukkan keterisian. Ketuk kolom untuk melihat isinya.</p></div><details class="card"><summary><b>Cara membaca peta rak</b></summary><p>1. <b>Gudang dan rak:</b> pilih Gudang FG 1 atau 2, lalu huruf rak (barisan rak) sesuai denah.</p><p>2. <b>Kotak bernomor:</b> satu kotak = satu kolom rak. Kode rak = huruf rak + nomor kolom, misalnya P14. Makin penuh warna birunya, makin banyak pallet di kolom itu. Angka kecil = jumlah pallet.</p><p>3. <b>Ketuk kolom:</b> muncul gambar rak dari samping. Tiap baris adalah satu level (L6 paling atas, L1 paling bawah). Satu kolom penuh dengan semua levelnya adalah satu <b>plong</b>, misalnya P14 = 18 pallet kalau kedalamannya 3.</p><p>4. <b>Kotak di dalam baris:</b> urutan pallet ke arah dalam plong (posisi 1 sampai kedalaman rak). Isi kotak: nomor pallet, kode produk, dan tanggal produksi.</p><p>5. <b>Warna:</b> kuning = Inkubasi, hijau = Release, merah = Hold, putus-putus = kosong.</p><p>6. <b>Aksi:</b> ketuk Aksi plong untuk release, keluar, hold, dan atur tgl produksi per level.</p></details>${cl?colv():''}`}
+function colv(){const dp=FL[fl][3],a=live().filter(x=>x.rk==fl+cl);let g='';for(let l=6;l>=1;l--){g+=`<div class="lv"><span>L${l}</span>`;for(let b=1;b<=dp;b++){const p=a.find(x=>x.l==l&&x.b==b);g+=p?`<button class="cell s-${ST[p.st]}" onclick="sel=${p.id};render()"><b>${p.no}</b><small>${AB[p.pr]} ${fd(p.d).slice(0,5)}</small></button>`:'<div class="cell"></div>'}g+='</div>'}
+return`<div class="card"><h2>Rak ${fl}${cl} <span class="mu">${ZN[zn(fl,cl)]}</span>${a.some(mis)?' <span class="tag w">Tidak sesuai mapping</span>':''}</h2><button class="btn" style="margin:0 0 10px" onclick="PL='${fl+cl}';render()">Aksi plong ${fl}${cl} (${a.length} pallet)</button><div class="rk">${g}</div><div class="lg"><span style="--c:var(--rl)">Release</span><span style="--c:var(--ik)">Inkubasi</span><span style="--c:var(--hd)">Hold</span><span style="--c:var(--ek)">Kosong</span></div><p class="mu">Satu kolom penuh (semua level) = satu plong. Ketuk Aksi plong untuk release, keluar, hold, atau mengatur tgl produksi per level.</p></div>`}
+function mapvOld(){let g='';for(let l=6;l>=1;l--){g+=`<div class="lv"><span>L${l}</span>`;for(let b=1;b<=5;b++){const p=live().find(x=>x.rk==rack&&x.l==l&&x.b==b);g+=p?`<button class="cell s-${ST[p.st]}" onclick="sel=${p.id};render()"><b>${p.no}</b><small>${AB[p.pr]} ${fd(p.d).slice(0,5)}</small></button>`:'<div class="cell"></div>'}g+='</div>'}
+const L=live().filter(p=>p.rk==rack).length;
+return`<div class="chips">${RK.map(r=>`<button class="chip ${r==rack?'on':''}" onclick="rack='${r}';render()">Rak ${r}</button>`).join('')}</div><div class="card"><h2>Rak ${rack} <span class="mu">${L} dari 30 bay terisi</span></h2><div class="rk">${g}</div><div class="lg"><span style="--c:var(--rl)">Release</span><span style="--c:var(--ik)">Inkubasi</span><span style="--c:var(--hd)">Hold</span><span style="--c:var(--ek)">Kosong</span></div></div><p class="mu">Ketuk pallet untuk lihat detail dan aksi.</p>`}
+function sheet(){const p=P.find(x=>x.id==sel);return`<div class="ov" onclick="sel=null;render()"></div><div class="sh"><h3>${PR[p.pr]} · No. ${p.no}</h3><span class="tag ${p.st=='Release'?'g':'w'}">${p.st}</span><div class="kv"><span>Lokasi</span><b>${loc(p)}</b><span>Tgl produksi</span><b>${fd(p.d)} (${age(p.d)} hari)</b><span>Line / Shift</span><b>${p.ln} / ${p.sh}</b><span>Exp date</span><b>${p.e?fd(p.e):'-'}</b>${mis(p)?'<span>Zona</span><b class="er">Tidak sesuai mapping</b>':''}</div>
+<button class="btn" ${p.st=='Release'?'':'disabled'} onclick="outOne(${p.id})">Keluarkan pallet</button>${p.st=='Release'?'':'<p class="mu">Hanya pallet Release yang bisa keluar.</p>'}
+<button class="btn o" onclick="hold(${p.id})">${p.st=='Hold'?'Lepas hold':'Tandai hold'}</button></div>`}
+function outOne(id){const p=P.find(x=>x.id==id);p.out=1;commit([p]);log(`Keluar ${PR[p.pr]} No. ${p.no} dari ${loc(p)}`);sel=null;toast('Pallet keluar, bay kosong');render()}
+function hold(id){const p=P.find(x=>x.id==id);p.st=p.st=='Hold'?'Inkubasi':'Hold';commit([p]);log(`${p.st} ${PR[p.pr]} No. ${p.no}`);sel=null;render()}
+/* Input */
+const op=(a,v)=>Object.entries(a).map(([k,t])=>`<option value="${k}" ${k==v?'selected':''}>${t}</option>`).join('');
+const rg=(n,v)=>Array.from({length:n},(_,i)=>i+1).reduce((o,i)=>(o[i]=i,o),{});
+/* Release */
+let RM='tgl',RP=new Set(),RFp='all',RFf='all';
+function rel(){return`<div class="chips">${[['tgl','Per tanggal produksi'],['plg','Per plong']].map(([k,t])=>`<button class="chip ${RM==k?'on':''}" onclick="RM='${k}';render()">${t}</button>`).join('')}</div>`+(RM=='plg'?relPlg():relTgl())}
+function plgList(){const m={};live().forEach(p=>{if(p.st=='Inkubasi'&&(RFp=='all'||p.pr==RFp)&&(RFf=='all'||p.rk[0]==RFf)){const k=p.rk;(m[k]=m[k]||[]).push(p)}});return Object.entries(m).map(([k,a])=>({k,rk:a[0].rk,l:a[0].l,a,md:a.map(p=>p.d).sort()[0],ok:a.every(p=>age(p.d)>=INC)})).sort((x,y)=>x.md!=y.md?(x.md<y.md?-1:1):x.rk[0]!=y.rk[0]?(x.rk<y.rk?-1:1):(+x.rk.slice(1)-+y.rk.slice(1))||x.l-y.l)}
+function relPlg(){const L=plgList(),sh=L.slice(0,40),sl=L.filter(x=>RP.has(x.k)),n=sl.reduce((s,x)=>s+x.a.length,0),fs=[...new Set(live().map(p=>p.rk[0]))].sort(),fo={all:'Semua rak'};fs.forEach(f=>fo[f]='Rak '+f);
+return`<div class="card"><h2>Release per plong</h2><p class="mu">Satu plong = satu kolom rak penuh (semua level), misalnya P14. Pilih plong yang lolos QC, lalu release sekaligus.</p><label>Produk</label><select onchange="RFp=this.value;render()">${op({all:'Semua produk',...PR},RFp)}</select><label>Rak</label><select onchange="RFf=this.value;render()">${op(fo,RFf)}</select><p class="mu" style="margin-top:10px">${L.length} plong berisi pallet inkubasi${L.length>40?' (40 pertama ditampilkan)':''}</p>${sh.map(x=>`<label class="row" style="margin:0;color:var(--tx)"><input class="ck" type="checkbox" ${RP.has(x.k)?'checked':''} onchange="tg(RP,'${x.k}');render()"><div><b>${x.rk} · ${x.a.length} pallet</b><p class="mu">${[...new Set(x.a.map(p=>AB[p.pr]))].join(', ')} · produksi ${[...new Set(x.a.map(p=>fd(p.d)))].join(', ')} · No. ${rng(x.a.map(p=>p.no))}</p></div><span class="tag ${x.ok?'g':'w'}">${x.ok?'Siap':'Belum'}</span></label>`).join('')||'<p class="mu">Tidak ada plong inkubasi.</p>'}<button class="btn" ${n?'':'disabled'} onclick="doRelP()">Release plong terpilih (${sl.length} plong · ${n} pallet)</button><button class="btn o" onclick="RP=new Set(${JSON.stringify(sh.filter(x=>x.ok).map(x=>x.k))});render()">Pilih semua yang siap</button></div>`}
+function doRelP(){const s=plgList().filter(x=>RP.has(x.k)),ch=s.flatMap(x=>x.a);ch.forEach(p=>p.st='Release');commit(ch);log(`QC release ${s.length} plong (${ch.length} pallet)`);RP=new Set();toast(s.length+' plong di-release');render()}
+function relTgl(){const g=groups().map(x=>({...x,n:live().filter(p=>p.pr==x.pr&&p.d==x.d&&p.st=='Inkubasi').length,k:x.pr+'|'+x.d})).filter(x=>x.n).sort((a,b)=>a.d<b.d?-1:1),tot=g.filter(x=>RS.has(x.k)).reduce((a,x)=>a+x.n,0);
+return`<div class="card"><h2>Release QC</h2><p class="mu">Pilih kelompok pallet inkubasi yang lolos, lalu release sekaligus.</p>${g.length?g.map(x=>`<label class="row" style="margin:0;color:var(--tx)"><input class="ck" type="checkbox" ${RS.has(x.k)?'checked':''} onchange="tg(RS,'${x.k}');render()"><div><b>${PR[x.pr]}</b><p class="mu">Produksi ${fd(x.d)} · ${x.n} pallet · ${age(x.d)} hari</p></div><span class="tag ${age(x.d)>=INC?'g':'w'}">${age(x.d)>=INC?'Siap release':'Belum siap'}</span></label>`).join(''):'<p class="mu">Tidak ada pallet inkubasi. Semua sudah release.</p>'}
+<button class="btn" ${tot?'':'disabled'} onclick="doRel()">Release terpilih (${tot} pallet)</button><button class="btn o" onclick="RS=new Set(${JSON.stringify(g.filter(x=>age(x.d)>=INC).map(x=>x.k))});render()">Pilih semua yang siap</button></div>`}
+function tg(s,k){s.has(k)?s.delete(k):s.add(k)}
+function doRel(){let c=0;const ch=[];live().forEach(p=>{if(p.st=='Inkubasi'&&RS.has(p.pr+'|'+p.d)){p.st='Release';c++;ch.push(p)}});commit(ch);log(`QC release ${c} pallet`);RS=new Set();toast(c+' pallet di-release');render()}
+/* Lainnya */
+function more(){const t=[['lst','Daftar nomor'],['out','Keluar'],['prt','Cetak / Export'],['gap','Nomor bolong'],['log','Riwayat'],['ist','Istilah'],['cfg','Pengaturan']];return`<div class="chips">${t.map(([k,n])=>`<button class="chip ${sub==k?'on':''}" onclick="sub='${k}';render()">${n}</button>`).join('')}</div>`+({lst:lstv,out:outv2,prt:prtv,gap:gapv,log:logv,ist:istv,cfg:cfgv})[sub]()}
+function warn(){const q=fifo(OP),s=q.filter(p=>OS.has(p.id));return s.length&&Math.max(...s.map(p=>q.indexOf(p)))>=s.length}
+function okb(){const b=$('ob');if(b)b.disabled=!OS.size||(warn()&&!RN.trim())}
+function outv(){const q=fifo(OP);return`<div class="chips">${Object.keys(PR).map(k=>`<button class="chip ${k==OP?'on':''}" onclick="OP='${k}';OS=new Set();render()">${PR[k]}</button>`).join('')}</div><div class="card"><h2>Antrean FIFO <span class="mu">20 teratas dari ${q.length}</span></h2>${q.length?q.slice(0,20).map((p,i)=>`<label class="row" style="margin:0;color:var(--tx)"><input class="ck" type="checkbox" ${OS.has(p.id)?'checked':''} onchange="tg(OS,${p.id});render()"><div><b>No. ${p.no}</b><p class="mu">Produksi ${fd(p.d)} · ${loc(p)}</p></div>${i==0?'<span class="tag g">Tertua</span>':''}</label>`).join(''):'<p class="mu">Belum ada pallet Release untuk produk ini.</p>'}
+${warn()?`<div class="wn">Anda memilih pallet yang bukan paling tua. Tulis alasan agar tercatat untuk audit FIFO.<input type="text" style="margin-top:8px" placeholder="Alasan" value="${RN}" oninput="RN=this.value;okb()"></div>`:''}
+<button class="btn" id="ob" onclick="doOut()">Konfirmasi keluar</button></div>`}
+function doOut(){const n=OS.size,w=warn(),ch=P.filter(p=>OS.has(p.id));ch.forEach(p=>p.out=1);commit(ch);log(`Keluar ${n} pallet ${PR[OP]}${w?' (non-FIFO: '+RN+')':''}`);OS=new Set();RN='';toast(n+' pallet keluar');render()}
+let DL={pr:'tph',d:''};
+const rng=a=>{a=[...a].sort((x,y)=>x-y);const o=[];for(let i=0;i<a.length;){let j=i;while(a[j+1]==a[j]+1)j++;o.push(j>i?a[i]+'–'+a[j]:''+a[i]);i=j+1}return o.join(', ')};
+let PL=null;
+const plp=()=>{const[r,l]=PL.split('|');return live().filter(p=>p.rk==r&&p.l==+l).sort((a,b)=>a.b-b.b)},plt=()=>PL.replace('|',' L');
+function plsheet(){const[r,l]=PL.split('|'),a=plp(),n=s=>a.filter(p=>p.st==s).length,ok=a.length&&n('Release')==a.length,md=a.map(p=>p.d).sort()[0],old=ok&&a.map(p=>fifo(p.pr)[0]).find(f=>f&&f.d<md);
+return`<div class="ov" onclick="PL=null;render()"></div><div class="sh"><h3>Plong ${r} · Level ${l}</h3>${a.length?`<p class="mu">${a.length} pallet · ${[...new Set(a.map(p=>PR[p.pr]))].join(', ')} · produksi ${[...new Set(a.map(p=>fd(p.d)))].join(', ')}</p><div class="chips">${a.map(p=>`<span class="chp" style="background:var(--${ST[p.st]});color:${p.st=='Hold'?'#fff':'#10222f'}">${p.no}</span>`).join('')}</div><p class="mu">Release ${n('Release')} · Inkubasi ${n('Inkubasi')} · Hold ${n('Hold')}</p>${old?`<div class="wn">Ada pallet yang lebih tua (No. ${old.no}, produksi ${fd(old.d)}, di ${loc(old)}). Pastikan plong ini memang yang diambil.</div>`:''}<button class="btn" ${n('Inkubasi')?'':'disabled'} onclick="plRel()">Release plong (${n('Inkubasi')} pallet)</button><button class="btn" ${ok?'':'disabled'} onclick="plOut()">Keluarkan plong (${a.length} pallet)</button>${ok?'':'<p class="mu">Plong baru bisa keluar kalau semua pallet di dalamnya sudah Release.</p>'}<button class="btn o" onclick="plHold()">${n('Hold')==a.length?'Lepas hold plong':'Tandai hold plong'}</button>`:'<p class="mu">Plong ini kosong.</p>'}</div>`}
+function plRel(){const a=plp().filter(p=>p.st=='Inkubasi');a.forEach(p=>p.st='Release');commit(a);log(`QC release plong ${plt()} (${a.length} pallet)`);PL=null;toast(a.length+' pallet di-release');render()}
+function plOut(){const a=plp();a.forEach(p=>p.out=1);commit(a);log(`Keluar plong ${plt()} (${a.length} pallet)`);PL=null;toast('Plong keluar, '+a.length+' pallet');render()}
+function plHold(){const a=plp(),h=a.every(p=>p.st=='Hold');a.forEach(p=>p.st=h?'Inkubasi':'Hold');commit(a);log(`${h?'Lepas hold':'Hold'} plong ${plt()}`);PL=null;render()}
+function istv(){const d=[['Gudang FG 1 dan 2','Dua gedung finished goods. FG 1 berisi rak A sampai K, FG 2 berisi rak L sampai Y.'],['Rak','Satu barisan rak panjang yang diberi huruf (A sampai Y).'],['Kolom','Satu bagian rak bernomor di dalam rak huruf, dari level 1 sampai level 6. Satu kolom sama dengan satu plong.'],['Kode rak','Huruf rak ditambah nomor kolom, misalnya P14. Satu kode rak sama dengan satu plong. Ini yang kamu tulis di form kertas.'],['Level','Tingkat ketinggian di satu kolom: 1 paling bawah sampai 6 paling atas.'],['Plong','Satu kolom rak penuh dengan semua levelnya (kedalaman × 6 level, misalnya 18 pallet pada kedalaman 3). Release dan keluar dilakukan per plong. Kode rak P14 = satu plong.'],['Kedalaman','Jumlah pallet yang muat berderet ke dalam satu plong (3, 4, atau 5 tergantung rak). Kapasitas satu kolom = kedalaman × 6 level.'],['Posisi (pos)','Urutan pallet ke arah dalam plong: pos 1 sampai sebanyak kedalaman.'],['Lokasi','Gabungan semuanya. Contoh “P14 L3 pos 2” = kolom P14, level 3, posisi ke-2.'],['Nomor pallet','Nomor dari tag produksi di karton. Reset tiap hari dan lanjut antar shift. Unik per produk dan tanggal produksi.'],['Inkubasi','Status awal: menunggu pengecekan QC.'],['Release','QC sudah menyetujui, boleh dikirim.'],['Hold','Ditahan karena bermasalah, tidak boleh keluar.'],['FIFO','First In First Out: pallet yang paling lama diproduksi diambil lebih dulu.'],['Nomor bolong','Nomor antara 1 dan nomor tertinggi yang belum tercatat di sistem.'],['Zona','Peruntukan rak sesuai denah gudang, misalnya Teh Pucuk Harum atau Kopikap. Produk yang disimpan di zona lain tetap bisa disimpan, tapi diberi tanda “Tidak sesuai mapping”.'],['Okupansi','Persentase pallet terisi dibanding kapasitas.']];return`<div class="card"><h2>Istilah</h2>${d.map(x=>`<div class="row"><div><b>${x[0]}</b><p class="mu">${x[1]}</p></div></div>`).join('')}</div>`}
+function pk(no){const p=P.find(x=>x.pr==DL.pr&&x.d==DL.d&&x.no==no);if(!p)toast('No. '+no+' belum tercatat di sistem');else if(p.out)toast('No. '+no+' sudah keluar');else{sel=p.id;render()}}
+function goRk(r){gd=FL[r[0]][0];fl=r[0];cl=+r.slice(1);tab='map';sel=null;render();scrollTo(0,0)}
+function lstv(){const ds=[...new Set(P.filter(p=>p.pr==DL.pr).map(p=>p.d))].sort();if(!ds.includes(DL.d))DL.d=ds[ds.length-1]||'';const a=P.filter(p=>p.pr==DL.pr&&p.d==DL.d),by={},mx=Math.max(0,...a.map(p=>p.no));a.forEach(p=>by[p.no]=p);
+const c=s=>a.filter(p=>!p.out&&p.st==s).length,ou=a.filter(p=>p.out).length;let g='';for(let i=1;i<=mx;i++){const p=by[i];g+=`<button class="nm ${!p?'bl':p.out?'ou':'s-'+ST[p.st]}" onclick="pk(${i})">${i}</button>`}
+const rr={};a.filter(p=>!p.out).forEach(p=>(rr[p.rk]=rr[p.rk]||[]).push(p));
+const rows=Object.keys(rr).sort((x,y)=>x[0]==y[0]?+x.slice(1)-+y.slice(1):x<y?-1:1).map(r=>`<button class="row" style="width:100%;background:none;border:0;border-top:1px solid var(--bd);color:var(--tx);font:inherit;text-align:left" onclick="goRk('${r}')"><div><b>Rak ${r}</b><p class="mu">No. ${rng(rr[r].map(p=>p.no))}</p></div><span class="tag">${rr[r].length} pallet</span></button>`).join('');
+return`<div class="card"><h2>Daftar nomor pallet</h2><p class="mu">Semua nomor hasil produksi yang sudah dimapping, beserta rak tempatnya.</p><label>Produk</label><select onchange="DL.pr=this.value;DL.d='';render()">${op(PR,DL.pr)}</select><label>Tanggal produksi</label><select onchange="DL.d=this.value;render()">${ds.map(d=>`<option value="${d}" ${d==DL.d?'selected':''}>${fd(d)}</option>`).join('')}</select><p style="margin-top:12px"><b>${a.length} pallet tercatat</b>${mx?', nomor 1–'+mx:''}</p><div class="lg"><span style="--c:var(--rl)">Release ${c('Release')}</span><span style="--c:var(--ik)">Inkubasi ${c('Inkubasi')}</span><span style="--c:var(--hd)">Hold ${c('Hold')}</span><span style="--c:var(--ek)">Keluar ${ou}</span></div></div>
+<div class="card"><h2>Peta nomor</h2><div class="nms">${g||'<p class="mu">Belum ada data.</p>'}</div><p class="mu">Kotak merah putus-putus = nomor belum tercatat. Ketuk nomor untuk melihat lokasi.</p></div>
+<div class="card"><h2>Nomor per rak</h2>${rows||'<p class="mu">Belum ada pallet.</p>'}</div>`}
+let OK=new Set();
+function pgSheet(){const r=PL,a=live().filter(p=>p.rk==r).sort((x,y)=>x.l-y.l||x.b-y.b),n=s=>a.filter(p=>p.st==s).length,ok=a.length&&n('Release')==a.length,md=a.map(p=>p.d).sort()[0],old=ok&&a.map(p=>fifo(p.pr)[0]).find(f=>f&&f.d<md&&f.rk!=r);
+let lv='';for(let l=6;l>=1;l--){const la=a.filter(p=>p.l==l);if(!la.length)continue;const ex=[...new Set(la.map(p=>p.d))];lv+=`<div class="row"><b style="width:28px">L${l}</b><div class="mu">No. ${rng(la.map(p=>p.no))}${ex.length>1?' · tgl beragam':''}</div><input type="date" id="ex${l}" value="${ex.length==1?ex[0]:''}" style="width:150px"><button class="chip" onclick="setTgl(${l})">Atur</button></div>`}
+return`<div class="ov" onclick="PL=null;render()"></div><div class="sh" style="max-height:88vh;overflow:auto"><h3>Plong ${r}</h3>${a.length?`<p class="mu">${a.length} pallet · ${[...new Set(a.map(p=>PR[p.pr]))].join(', ')} · Release ${n('Release')} · Inkubasi ${n('Inkubasi')} · Hold ${n('Hold')}</p>${old?`<div class="wn">Ada pallet yang lebih tua (No. ${old.no}, produksi ${fd(old.d)}, di ${loc(old)}). Pastikan plong ini memang yang diambil.</div>`:''}${a.some(mis)?`<div class="wn">Ada ${a.filter(mis).length} pallet yang tidak sesuai mapping zona (${ZN[zn(r[0],+r.slice(1))]}).</div>`:''}<button class="btn" ${n('Inkubasi')?'':'disabled'} onclick="pgRel()">Release plong (${n('Inkubasi')} pallet)</button><button class="btn" ${ok?'':'disabled'} onclick="pgOut()">Keluarkan plong (${a.length} pallet)</button>${ok?'':'<p class="mu">Plong baru bisa keluar kalau semua pallet sudah Release.</p>'}<button class="btn o" onclick="prtGo('${r}')">Cetak / export kartu</button><button class="btn o" onclick="pgHold()">${n('Hold')==a.length?'Lepas hold plong':'Hold plong'}</button><h3 style="margin-top:16px">Tgl produksi per level (patokan FIFO)</h3>${lv}<div class="row"><b style="flex:1">Semua level</b><input type="date" id="exA" style="width:150px"><button class="chip" onclick="setTgl(0)">Terapkan</button></div>`:'<p class="mu">Plong kosong.</p>'}</div>`}
+function setExp(l){const v=$(l?'ex'+l:'exA').value;if(!v)return toast('Pilih tanggal exp dulu');const a=live().filter(p=>p.rk==PL&&(!l||p.l==l));a.forEach(p=>p.e=v);commit(a);log(`Exp date ${fd(v)} untuk ${PL}${l?' L'+l:' semua level'}`);toast('Exp date diatur untuk '+a.length+' pallet');render()}
+function setTgl(l){const v=$(l?'ex'+l:'exA').value;if(!v)return toast('Pilih tanggal produksi dulu');const a=live().filter(p=>p.rk==PL&&(!l||p.l==l)),d=a.find(p=>P.some(q=>q!==p&&!a.includes(q)&&q.pr==p.pr&&q.d==v&&q.no==p.no));if(d)return toast('No. '+d.no+' sudah ada pada tanggal itu');a.forEach(p=>{p.d=v;p.e=ed(v,p.pr)});commit(a);log(`Tgl produksi ${fd(v)} untuk ${PL}${l?' L'+l:' semua level'}`);toast('Tgl produksi diatur untuk '+a.length+' pallet');render()}
+function pgRel(){const a=live().filter(p=>p.rk==PL&&p.st=='Inkubasi');a.forEach(p=>p.st='Release');commit(a);log(`QC release plong ${PL} (${a.length} pallet)`);PL=null;toast(a.length+' pallet di-release');render()}
+function pgOut(){const a=live().filter(p=>p.rk==PL);a.forEach(p=>p.out=1);commit(a);log(`Keluar plong ${PL} (${a.length} pallet)`);PL=null;toast('Plong keluar, '+a.length+' pallet');render()}
+function pgHold(){const a=live().filter(p=>p.rk==PL),h=a.every(p=>p.st=='Hold');a.forEach(p=>p.st=h?'Inkubasi':'Hold');commit(a);log(`${h?'Lepas hold':'Hold'} plong ${PL}`);PL=null;render()}
+const outPl=()=>{const m={};live().forEach(p=>(m[p.rk]=m[p.rk]||[]).push(p));return Object.entries(m).filter(([r,a])=>a.every(p=>p.st=='Release')&&a.some(p=>p.pr==OP)).map(([r,a])=>({rk:r,a,md:a.map(p=>p.d).sort()[0]})).sort((x,y)=>x.md!=y.md?(x.md<y.md?-1:1):x.rk[0]!=y.rk[0]?(x.rk<y.rk?-1:1):(+x.rk.slice(1)-+y.rk.slice(1)))},wp=(q,s)=>s.length&&Math.max(...s.map(x=>q.indexOf(x)))>=s.length;
+function okb(){const b=$('ob');if(b){const q=outPl(),s=q.filter(x=>OK.has(x.rk));b.disabled=!s.length||(wp(q,s)&&!RN.trim())}}
+function outv2(){const q=outPl(),s=q.filter(x=>OK.has(x.rk)),w=wp(q,s),n=s.reduce((t,x)=>t+x.a.length,0);
+return`<div class="chips">${Object.keys(PR).map(k=>`<button class="chip ${k==OP?'on':''}" onclick="OP='${k}';OK=new Set();render()">${PR[k]}</button>`).join('')}</div><div class="card"><h2>Keluar per plong (urut FIFO) <span class="mu">${Math.min(30,q.length)} teratas dari ${q.length}</span></h2>${q.length?q.slice(0,30).map((x,i)=>`<label class="row" style="margin:0;color:var(--tx)"><input class="ck" type="checkbox" ${OK.has(x.rk)?'checked':''} onchange="tg(OK,'${x.rk}');render()"><div><b>Plong ${x.rk}</b><p class="mu">${x.a.length} pallet · Produksi ${fd(x.md)} · No. ${rng(x.a.map(p=>p.no))}</p></div>${i==0?'<span class="tag g">Tertua</span>':''}</label>`).join(''):'<p class="mu">Belum ada plong yang semua palletnya sudah Release.</p>'}${w?`<div class="wn">Ada plong yang lebih tua dan belum dipilih. Tulis alasan agar tercatat untuk audit FIFO.<input type="text" style="margin-top:8px" placeholder="Alasan" value="${RN}" oninput="RN=this.value;okb()"></div>`:''}<button class="btn" id="ob" onclick="doOut2()">Keluarkan plong terpilih (${s.length} plong · ${n} pallet)</button></div>`}
+function doOut2(){const q=outPl(),s=q.filter(x=>OK.has(x.rk)),w=wp(q,s),ch=s.flatMap(x=>x.a);ch.forEach(p=>p.out=1);commit(ch);log(`Keluar ${s.length} plong (${ch.length} pallet)${w?' (non-FIFO: '+RN+')':''}`);OK=new Set();RN='';toast(s.length+' plong keluar');render()}
+const mis=p=>{if(!p.rk)return false;const z=zn(p.rk[0],+p.rk.slice(1));return z!='STO'&&z!='REJECT'&&z!='HOLD'&&z!='ARSIP'&&z!=PZ[p.pr]};
+function goPl(r){gd=FL[r[0]][0];fl=r[0];cl=+r.slice(1);MV='den';tab='map';RT=null;render();scrollTo(0,0)}
+let PS={sc:'plong',rk:'P14',md:'rack'};
+const uq=a=>[...new Set(a)],eds=a=>uq(a.map(p=>p.e?fd(p.e):'-')).join(', '),prRows=()=>{const L=live();return PS.sc=='plong'?L.filter(p=>p.rk==PS.rk):PS.sc=='rak'?L.filter(p=>p.rk[0]==PS.rk[0]):L};
+function byRk(rows){const m={};rows.forEach(p=>(m[p.rk]=m[p.rk]||[]).push(p));return Object.entries(m).sort(([a],[b])=>a[0]==b[0]?a.slice(1)-b.slice(1):a<b?-1:1)}
+function prtGo(r){PS.sc='plong';PS.rk=r;PS.md='rack';tab='more';sub='prt';PL=null;sel=null;render();scrollTo(0,0)}
+function fifoBlock(r,a){const pr=a[0].pr,m={};live().filter(p=>p.pr==pr).forEach(p=>(m[p.rk]=m[p.rk]||[]).push(p));const q=Object.entries(m).map(([k,x])=>[k,x.map(p=>p.d).sort()[0]]).sort((x,y)=>x[1]!=y[1]?(x[1]<y[1]?-1:1):(x[0][0]==y[0][0]?x[0].slice(1)-y[0].slice(1):x[0]<y[0]?-1:1)),i=q.findIndex(x=>x[0]==r)+1,ds=uq(a.map(p=>p.d)).sort();
+return`<div class="fifo"><div><small>Tgl produksi (FIFO)</small><b>${ds.map(fd).join(' / ')}</b></div><div><small>Exp date</small><b>${eds(a)}</b></div><div><small>Jumlah pallet</small><b>${a.length}</b></div><div class="stp"><small>Stempel QC</small></div></div>`}
+function kartuL(r,a){const dp=FL[r[0]][3];let t='';for(let l=6;l>=1;l--){const la=a.filter(p=>p.l==l);t+=`<tr><th>L${l}</th>`+Array.from({length:dp},(_,i)=>{const p=la.find(x=>x.b==i+1);return p?`<td><b>${p.no}</b></td>`:'<td></td>'}).join('')+`<td><b>${la.length?uq(la.map(p=>fd(p.d))).join(', '):''}</b></td></tr>`}
+return`<section class="kartu"><div class="kh"><b>PT Tirta Fresindo Jaya</b> · Plant Pasuruan<br>Formulir Mapping Finished Goods</div>${fifoBlock(r,a)}<table class="kt"><tr><td>Produk</td><td colspan="${dp+1}">${uq(a.map(p=>PR[p.pr])).join(', ')}</td></tr><tr><td>Kode rak (plong)</td><td colspan="${dp+1}"><b>${r}</b> · ${a.length} pallet · ${ZN[zn(r[0],+r.slice(1))]}</td></tr><tr><td>Line / Shift</td><td colspan="${dp+1}">${uq(a.map(p=>p.ln+'/'+p.sh)).join(', ')}</td></tr><tr><th>Level</th>${Array.from({length:dp},(_,i)=>`<th>Pos ${i+1}</th>`).join('')}<th>Tgl produksi</th></tr>${t}</table><div class="kf">Dicetak ${new Date().toLocaleDateString('id-ID')} · Dicek oleh: ____________ · QC: ____________</div></section>`}
+function kartuS(r,a){let t='';for(let l=6;l>=1;l--){const la=a.filter(p=>p.l==l).sort((x,y)=>x.b-y.b);if(la.length)t+=`<div class="no"><b>L${l}</b>${la.map(p=>`<span>${p.no}</span>`).join('')}<small>Prod ${uq(la.map(p=>fd(p.d))).join(', ')} · Exp ${eds(la)}</small></div>`}
+return`<section class="kartu sm"><div class="kh"><b>Plong ${r}</b> · ${a.length} pallet</div>${fifoBlock(r,a)}<div>${uq(a.map(p=>PR[p.pr])).join(', ')}</div>${t}</section>`}
+function prtv(){const rows=prRows(),g=byRk(rows),[,c1,c2]=FL[PS.rk[0]],cols=Array.from({length:c2-c1+1},(_,i)=>c1+i).map(c=>`<option ${PS.rk.slice(1)==c?'selected':''}>${c}</option>`).join('');
+return`<div class="card noprint"><h2>Cetak dan export kartu mapping</h2><label>Cakupan</label><select onchange="PS.sc=this.value;render()">${op({plong:'Satu plong (kode rak)',rak:'Satu rak (huruf)',all:'Semua yang terisi'},PS.sc)}</select>${PS.sc=='all'?'':`<div class="g2" style="grid-template-columns:1fr 1fr"><div><label>Rak</label><select onchange="PS.rk=this.value+FL[this.value][1];render()">${Object.keys(FL).map(f=>`<option ${f==PS.rk[0]?'selected':''}>${f}</option>`).join('')}</select></div>${PS.sc=='plong'?`<div><label>Kolom</label><select onchange="PS.rk=PS.rk[0]+this.value;render()">${cols}</select></div>`:''}</div>`}<label>Bentuk kartu</label><select onchange="PS.md=this.value;render()">${op({rack:'Kartu lengkap (6 level)',sm:'Kartu ringkas',lbl:'Label QR permanen (tempel di rak)'},PS.md)}</select><p class="mu">${rows.length} pallet · ${g.length} plong</p><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="margin:0" onclick="pdf()">Download PDF</button><button class="btn o" style="margin:0" onclick="xlsx()">Download Excel</button></div><p class="mu">PDF dan Excel berisi semua plong dalam cakupan (PDF maksimal 200 halaman atau 300 label). Pratinjau di bawah hanya menampilkan 60 pertama. Label QR memakai tautan aplikasi ini, jadi operator perlu akses ke aplikasinya.</p></div><div class="sheet ${PS.md=='sm'?'wrap':PS.md=='lbl'?'wrap lblg':''}">${PS.md=='lbl'?lblCodes().slice(0,60).map(labelCard).join(''):g.slice(0,60).map(([r,a])=>PS.md=='sm'?kartuS(r,a):kartuL(r,a)).join('')||'<p class="mu">Tidak ada pallet pada cakupan ini.</p>'}${g.length>60?'<p class="mu noprint">Menampilkan 60 plong pertama. Persempit cakupan untuk mencetak sisanya.</p>':''}</div>`}
+const ARTURL='https://claude.ai/artifact/HhDG8wU5ytTLX16Y633mmz';
+function fifoInfo(r,a){const pr=a[0].pr,m={};live().filter(p=>p.pr==pr).forEach(p=>(m[p.rk]=m[p.rk]||[]).push(p));const q=Object.entries(m).map(([k,x])=>[k,x.map(p=>p.d).sort()[0]]).sort((x,y)=>x[1]!=y[1]?(x[1]<y[1]?-1:1):(x[0][0]==y[0][0]?x[0].slice(1)-y[0].slice(1):x[0]<y[0]?-1:1));return{ds:uq(a.map(p=>p.d)).sort().map(fd).join(' / '),ex:eds(a),i:q.findIndex(x=>x[0]==r)+1}}
+function lblCodes(){if(PS.sc=='plong')return[PS.rk];const o=[];(PS.sc=='all'?Object.keys(FL):[PS.rk[0]]).forEach(f=>{const[,a,b]=FL[f];for(let c=a;c<=b;c++)o.push(f+c)});return o}
+function qrSvg(code){const q=qrcode(0,'M');q.addData(ARTURL+'#'+code);q.make();return q.createSvgTag({cellSize:3,margin:0,scalable:true})}
+function labelCard(c){return`<section class="kartu lbl"><b class="big">${c}</b><div class="qr">${window.qrcode?qrSvg(c):''}</div><small>${ZN[zn(c[0],+c.slice(1))]} · dalam ${FL[c[0]][3]}</small></section>`}
+function queueBox(r,a){if(!a.length)return'';const pr=a[0].pr,m={};live().filter(p=>p.pr==pr).forEach(p=>(m[p.rk]=m[p.rk]||[]).push(p));
+const rd=Object.entries(m).filter(([k,x])=>x.every(p=>p.st=='Release')).map(([k,x])=>({k,d:x.map(p=>p.d).sort()[0]})).sort((x,y)=>x.d!=y.d?(x.d<y.d?-1:1):(x.k[0]==y.k[0]?x.k.slice(1)-y.k.slice(1):x.k<y.k?-1:1));
+const me=a.map(p=>p.d).sort()[0],ready=a.every(p=>p.st=='Release'),hold=a.some(p=>p.st=='Hold'),hh=new Date().toTimeString().slice(0,5);let t,sub='',first=false;
+if(hold)t='Tidak masuk antrean (HOLD)';else if(!ready)t='Belum masuk antrean: menunggu release QC';else{const older=rd.filter(x=>x.d<me),same=rd.filter(x=>x.d==me&&x.k!=r).length;if(!older.length){first=true;t='GILIRAN PERTAMA: ambil plong ini dulu'+(same?` (tanggal sama dengan ${same} plong lain)`:'')}else{t=`Antrean #${older.length+1} dari ${rd.length}`;sub=`Ada ${older.length} plong lebih tua yang harus keluar dulu. Ambil dulu: <b>${older[0].k}</b> (tgl produksi ${fd(older[0].d)}).`}}
+return`<div style="border:2px solid var(--tx);padding:10px;margin:0 0 10px;font-size:16px;${first?'background:var(--rl);color:#17191d':''}"><b>Antrean FIFO ${PR[pr]}:</b> ${t}${sub?`<div>${sub}</div>`:''}<div style="font-size:12px;opacity:.75">Data per ${hh}. Urutan ini selalu mengikuti data terbaru saat dipindai.</div></div>`}
+function statusv(r){const a=live().filter(p=>p.rk==r).sort((x,y)=>x.l-y.l||x.b-y.b),n=s=>a.filter(p=>p.st==s).length,c1=FL[r[0]][1],c2=FL[r[0]][2],k=+r.slice(1);if(k<c1||k>c2)return'<div class="card"><h2>Kode plong tidak dikenal</h2></div>';
+let b='KOSONG',c='var(--ek)';if(n('Hold')){b='HOLD';c='var(--hd)'}else if(a.length&&n('Release')==a.length){b='BOLEH KELUAR';c='var(--rl)'}else if(a.length){b='BELUM RELEASE';c='var(--ik)'}
+let lv='';for(let l=6;l>=1;l--){const la=a.filter(p=>p.l==l);if(la.length)lv+=`<div class="row"><b style="width:28px">L${l}</b><div>No. ${rng(la.map(p=>p.no))}<div class="mu">${uq(la.map(p=>PR[p.pr])).join(', ')}</div></div><b style="font-family:var(--fm)">${uq(la.map(p=>fd(p.d))).join(', ')}</b></div>`}
+return`<div class="card" style="border:3px solid ${c}"><p class="mu" style="margin:0">Plong <b>${r}</b> · ${ZN[zn(r[0],k)]}</p><div style="background:${c};color:${b=='HOLD'?'#fff':'#17191d'};font:700 36px var(--fh);text-align:center;padding:14px;margin:8px 0;text-transform:uppercase">${b}</div>${queueBox(r,a)}${a.length?`<div class="kartu" style="margin:0 0 10px">${fifoBlock(r,a)}</div>${a.some(mis)?'<div class="wn">Isi plong ini tidak sesuai mapping zona.</div>':''}<h3 style="margin:10px 0 0">Tgl produksi per level</h3>${lv}`:'<p class="mu">Belum ada pallet di plong ini.</p>'}<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="margin:0" onclick="goPl('${r}')">Lihat di peta</button><button class="btn o" style="margin:0" onclick="goPl('${r}');PL='${r}';render()">Aksi plong</button></div></div>`}
+function pdfCard(D,r,a){const dp=FL[r[0]][3],f=fifoInfo(r,a),x0=10,PW=[60,50,30,50],cw=(190-20-46)/dp;let y=14;D.setFont('helvetica','bold').setFontSize(14).text('PT Tirta Fresindo Jaya - Plant Pasuruan',105,y,{align:'center'});D.setFont('helvetica','normal').setFontSize(10).text('Formulir Mapping Finished Goods',105,y+6,{align:'center'});y+=12;
+let x=x0;[['TGL PRODUKSI (FIFO)',f.ds],['EXP DATE',f.ex],['JUMLAH PALLET',String(a.length)],['STEMPEL QC','']].forEach(([t,v],i)=>{D.setLineWidth(.6).rect(x,y,PW[i],22);D.setFont('helvetica','normal').setFontSize(7).text(t,x+PW[i]/2,y+5,{align:'center'});D.setFont('helvetica','bold').setFontSize(i==0?12:14).text(v,x+PW[i]/2,y+15,{align:'center',maxWidth:PW[i]-2});x+=PW[i]});y+=28;
+D.setFont('helvetica','normal').setFontSize(11).text('Produk: '+uq(a.map(p=>PR[p.pr])).join(', '),x0,y);D.text('Kode rak (plong): '+r+'  -  '+a.length+' pallet  -  '+ZN[zn(r[0],+r.slice(1))],x0,y+7);D.text('Line / Shift: '+uq(a.map(p=>p.ln+'/'+p.sh)).join(', '),x0,y+14);y+=22;
+const W=[20,...Array(dp).fill(cw),46],H=['Level',...Array.from({length:dp},(_,i)=>'Pos '+(i+1)),'Tgl produksi'];x=x0;H.forEach((t,i)=>{D.setLineWidth(.3).rect(x,y,W[i],9);D.setFont('helvetica','bold').setFontSize(9).text(t,x+W[i]/2,y+6,{align:'center'});x+=W[i]});y+=9;
+for(let l=6;l>=1;l--){const la=a.filter(p=>p.l==l);x=x0;const C=['L'+l,...Array.from({length:dp},(_,i)=>{const p=la.find(q=>q.b==i+1);return p?String(p.no):''}),la.length?uq(la.map(p=>fd(p.d))).join(', '):''];C.forEach((t,i)=>{D.setLineWidth(.3).rect(x,y,W[i],18);D.setFont('helvetica','bold').setFontSize(i==0?11:13).text(t,x+W[i]/2,y+11,{align:'center',maxWidth:W[i]-2});x+=W[i]});y+=18}
+D.setFont('helvetica','normal').setFontSize(9).text('Dicetak '+new Date().toLocaleDateString('id-ID')+'   Dicek oleh: ______________   QC: ______________',x0,y+10)}
+function pdfSm(D,r,a,x,y){const f=fifoInfo(r,a);D.setLineWidth(.4).rect(x,y,92,62);D.setFont('helvetica','bold').setFontSize(13).text('Plong '+r+'  ('+a.length+' pallet)',x+3,y+7);D.setFont('helvetica','normal').setFontSize(8).text(uq(a.map(p=>PR[p.pr])).join(', '),x+3,y+12);D.text('Prod '+f.ds+'  |  Exp '+f.ex,x+3,y+17);let yy=y+25;for(let l=6;l>=1;l--){const la=a.filter(p=>p.l==l).sort((p,q)=>p.b-q.b);if(!la.length)continue;D.setFont('helvetica','bold').setFontSize(9).text('L'+l,x+3,yy);D.setFont('helvetica','normal').text(la.map(p=>p.no).join(', ')+'   ('+uq(la.map(p=>fd(p.d))).join(', ')+')',x+12,yy);yy+=6}}
+function pdfLbl(D,code,x,y){const q=qrcode(0,'M');q.addData(ARTURL+'#'+code);q.make();const n=q.getModuleCount(),s=24/n;D.setLineWidth(.3).rect(x,y,63,44);D.setFont('helvetica','bold').setFontSize(26).text(code,x+3,y+16);D.setFont('helvetica','normal').setFontSize(7).text(ZN[zn(code[0],+code.slice(1))],x+3,y+24,{maxWidth:30});D.text('Kedalaman '+FL[code[0]][3],x+3,y+32);for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(q.isDark(i,j))D.rect(x+36+j*s,y+10+i*s,s,s,'F')}
+async function pdf(){const dl=await claude.use('downloads'),J=window.jspdf&&window.jspdf.jsPDF;if(!dl||!J)return toast('Export PDF belum tersedia di tampilan ini');const D=new J({unit:'mm',format:'a4'});let n=0;
+if(PS.md=='lbl'){const c=lblCodes().slice(0,300);c.forEach((k,i)=>{if(i&&i%18==0)D.addPage();pdfLbl(D,k,10+(i%3)*64,12+(Math.floor(i/3)%6)*47)});n=c.length}
+else{const g=byRk(prRows()).slice(0,200);if(!g.length)return toast('Tidak ada pallet untuk dicetak');g.forEach(([r,a],i)=>{if(PS.md=='sm'){if(i&&i%8==0)D.addPage();pdfSm(D,r,a,10+(i%2)*95,10+(Math.floor(i/2)%4)*68)}else{if(i)D.addPage();pdfCard(D,r,a)}});n=g.length}
+try{await dl.save({filename:'kartu-mapping-'+TODAY+'.pdf',data:D.output('arraybuffer')});toast('File PDF siap ('+n+')')}catch(e){if(!e||e.code!='declined')toast('Gagal menyimpan file')}}
+async function xlsx(){const dl=await claude.use('downloads');if(!dl||!window.XLSX)return toast('Export Excel belum tersedia di tampilan ini');const rows=prRows().slice().sort((x,y)=>x.rk[0]==y.rk[0]?(x.rk.slice(1)-y.rk.slice(1)||x.l-y.l||x.b-y.b):x.rk<y.rk?-1:1);if(!rows.length)return toast('Tidak ada pallet untuk di-export');
+const A=[['Rak (plong)','Level','Posisi','Produk','Tgl produksi','Exp date','No pallet','Line','Shift','Status'],...rows.map(p=>[p.rk,p.l,p.b,PR[p.pr],p.d,p.e||'',p.no,p.ln,p.sh,p.st])],G=[];
+byRk(rows).forEach(([r,a])=>{const dp=FL[r[0]][3];G.push(['Plong '+r,uq(a.map(p=>PR[p.pr])).join(', '),a.length+' pallet'],['Level',...Array.from({length:dp},(_,i)=>'Pos '+(i+1)),'Tgl produksi']);for(let l=6;l>=1;l--){const la=a.filter(p=>p.l==l);G.push(['L'+l,...Array.from({length:dp},(_,i)=>{const p=la.find(x=>x.b==i+1);return p?p.no:''}),la.length?uq(la.map(p=>fd(p.d))).join(', '):''])}G.push([])});
+const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(A),'Daftar');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(G),'Kartu');
+try{await dl.save({filename:'mapping-fg-'+TODAY+'.xlsx',data:new Uint8Array(XLSX.write(wb,{bookType:'xlsx',type:'array'}))});toast('File Excel siap')}catch(e){if(!e||e.code!='declined')toast('Gagal menyimpan file')}}
+function pickF(f){F.rk=f+FL[f][1];F.ov={};render()}
+/* ---- Input satu plong: isi penuh sesuai SOP ---- */
+function sopSlots(dp){const o=[];for(let p=dp;p>=1;p--)for(let l=6;l>=1;l--)o.push([l,p]);return o}
+function shuffle(a,seed){a=a.slice();let s=seed>>>0||1;const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const occF=()=>{const o={};live().filter(p=>p.rk==F.rk).forEach(p=>o[p.l+':'+p.b]=p.no);return o};
+function makeCells(nums,mode,seed,dp,oc,ov){const slots=sopSlots(dp).filter(([l,p])=>!oc[l+':'+p]),cells={},er=[];
+if(mode!='custom'){const arr=mode=='acak'?shuffle(nums,seed):nums;if(arr.length>slots.length)er.push('Nomor ('+arr.length+') lebih banyak dari slot kosong ('+slots.length+')');arr.slice(0,slots.length).forEach((n,i)=>cells[slots[i][0]+':'+slots[i][1]]=n)}
+for(const k in ov){if(oc[k])continue;if(ov[k]>0)cells[k]=ov[k];else delete cells[k]}return{cells,er}}
+function parseN(t,free){const n=[],er=[],tk=t.split(/[,;\s]+/).filter(Boolean);
+if(tk.length==1&&/^\d+$/.test(tk[0])&&free>0){for(let i=0;i<free;i++)n.push(+tk[0]+i);return{n,er}}
+for(const k of tk){const m=k.match(/^(\d+)(?:-(\d+))?$/);if(!m){er.push('“'+k+'” bukan nomor');continue}const a=+m[1],z=m[2]?+m[2]:a;if(a>z||z-a>199){er.push('Rentang “'+k+'” tidak valid');continue}for(let i=a;i<=z;i++)n.push(i)}return{n,er}}
+function inp(){const dp=FL[F.rk[0]][3],oc=occF(),free=sopSlots(dp).filter(([l,p])=>!oc[l+':'+p]).length;
+return`<div class="card"><h2>Input mapping (satu plong sekaligus)</h2><label>Produk</label><select onchange="F.pr=this.value;render()">${op(PR,F.pr)}</select>
+<div class="g2" style="grid-template-columns:1fr 1fr"><div><label>Rak</label><select onchange="pickF(this.value)">${[1,2].map(g=>`<optgroup label="Gudang FG ${g}">${Object.keys(FL).filter(f=>FL[f][0]==g).map(f=>`<option ${f==F.rk[0]?'selected':''}>${f}</option>`).join('')}</optgroup>`).join('')}</select></div><div><label>Kolom</label><select onchange="F.rk=F.rk[0]+this.value;F.ov={};render()">${(()=>{const[,a,b]=FL[F.rk[0]];return Array.from({length:b-a+1},(_,i)=>a+i).map(c=>`<option ${F.rk.slice(1)==c?'selected':''}>${c}</option>`).join('')})()}</select></div></div>
+<p class="mu" style="margin:6px 0 0">Kode rak <b>${F.rk}</b> · ${ZN[zn(F.rk[0],+F.rk.slice(1))]} · kedalaman ${dp} · ${free} dari ${dp*6} slot kosong</p>
+<div class="g2" style="grid-template-columns:1fr 1fr"><div><label>Shift produksi</label><select onchange="F.sh=+this.value;pv()">${op({0:'Pilih',...rg(3)},F.sh)}</select></div><div><label>Line</label><select onchange="F.ln=+this.value">${op(rg(11),F.ln)}</select></div></div>
+<label>Tanggal produksi</label><input type="date" value="${F.d}" onchange="F.d=this.value;pv()">
+<label>Exp date (kosong = dihitung dari masa simpan produk: ${SLM[F.pr]?SLM[F.pr]+' bulan':'belum diatur, isi di Lainnya \u2192 Pengaturan'})</label><input type="date" value="${F.e||''}" onchange="F.e=this.value">
+<label>Cara menyusun nomor ke rak</label><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px">${[['sop','Urut SOP'],['acak','Acak'],['custom','Custom']].map(([k,t])=>`<button class="chip ${F.mode==k?'on':''}" onclick="F.mode='${k}';F.ov={};render()">${t}</button>`).join('')}${F.mode=='acak'?'<button class="chip" onclick="F.seed++;F.ov={};pv()">Acak ulang</button>':''}</div>
+<p class="mu">${{sop:'Urut SOP: nomor terkecil di pos terdalam level 6, turun sampai level 1, lalu pindah ke pos di depannya.',acak:'Acak: nomor yang sama disebar acak ke semua slot kosong.',custom:'Custom: isi nomor tiap kotak sendiri, misalnya pos 1 sesuai hasil cek tag.'}[F.mode]}</p>
+${F.mode=='custom'?'':`<label>Rentang nomor (contoh 601-624). Ketik satu nomor saja = isi penuh ${free} slot kosong dari nomor itu</label><textarea id="tx" rows="2" placeholder="601-624 atau 601" oninput="F.t=this.value;F.ov={};pv()">${F.t}</textarea><div style="display:flex;gap:8px;margin-top:6px"><button class="chip" onclick="fillFull()">Isi penuh dari nomor terakhir + 1</button><button class="chip" onclick="F.t='';F.ov={};render()">Kosongkan</button></div>`}
+<div id="pv" style="margin-top:10px"></div><button class="btn" id="sv" onclick="save()" disabled>Simpan plong</button></div>`}
+function fillFull(){const dp=FL[F.rk[0]][3],free=sopSlots(dp).filter(([l,p])=>!occF()[l+':'+p]).length,m=Math.max(0,...P.filter(p=>p.pr==F.pr&&p.d==F.d).map(p=>p.no));F.t=(m+1)+'-'+(m+free);F.ov={};render()}
+function pv(){if(tab!='in'||!$('pv'))return;const dp=FL[F.rk[0]][3],oc=occF(),free=sopSlots(dp).filter(([l,p])=>!oc[l+':'+p]).length,{n,er}=parseN(F.t,free),w=[],r0=makeCells(n,F.mode,F.seed,dp,oc,F.ov),cells=r0.cells;if(!er.length)er.push(...r0.er);
+const vals=Object.values(cells),dd=[...new Set(vals.filter((x,i)=>vals.indexOf(x)!=i))];if(dd.length)er.push('Nomor ganda: '+dd.join(', '));
+vals.forEach(x=>{const p=P.find(q=>q.pr==F.pr&&q.d==F.d&&q.no==x);if(p&&er.length<4)er.push(`No. ${x} sudah ${p.out?'tercatat keluar':'ada di '+loc(p)}`)});
+if(vals.length&&!F.sh)er.push('Pilih shift produksi sesuai tag');
+const z=zn(F.rk[0],+F.rk.slice(1));if(z=='ARSIP')er.push('Rak '+F.rk+' untuk arsip dokumen, bukan pallet');else if(mis({rk:F.rk,pr:F.pr}))w.push(`Tidak sesuai mapping: kode ${F.rk} adalah zona ${ZN[z]}, bukan untuk ${PR[F.pr]}. Tetap bisa disimpan, pallet akan diberi tanda.`);
+PCELLS=cells;let g=`<table class="gt"><tr><th></th>${Array.from({length:dp},(_,i)=>`<th${i?'':' class="p1"'}>Pos ${i+1}</th>`).join('')}</tr>`;
+for(let l=6;l>=1;l--){g+=`<tr><th>L${l}</th>`;for(let p=1;p<=dp;p++){const k=l+':'+p;g+=oc[k]?`<td class="ex">${oc[k]}</td>`:`<td${p==1?' class="p1"':''}><input type="number" min="0" data-k="${k}" value="${cells[k]||''}" onchange="ovr(this)"></td>`}g+='</tr>'}g+='</table>';
+$('pv').innerHTML=er.map(x=>`<p class="er">${x}</p>`).join('')+g+`<p class="mu">${vals.length} pallet baru. Kotak abu-abu sudah terisi. Kolom Pos 1 (bergaris kuning) terlihat saat audit, jadi cocokkan dengan tag. Ketuk kotak untuk mengubah nomor.</p>`+w.map(x=>`<div class="wn">${x}</div>`).join('');$('sv').disabled=!(vals.length&&!er.length)}
+function ovr(el){F.ov[el.dataset.k]=+el.value||0;pv()}
+function save(){const ch=Object.keys(PCELLS).map(k=>{const[l,b]=k.split(':').map(Number),p={id:ID++,pr:F.pr,d:F.d,no:PCELLS[k],ln:F.ln,sh:F.sh,st:'Inkubasi',e:F.e||ed(F.d,F.pr),rk:F.rk,l,b,out:0};P.push(p);return p});if(!ch.length)return;commit(ch);log(`Input ${ch.length} pallet ${PR[F.pr]} ke ${F.rk}`);F.t='';F.ov={};toast(ch.length+' pallet tersimpan');render()}
+function cfgv(){return`<div class="card"><h2>Masa simpan per produk</h2><p class="mu">Dipakai untuk menghitung exp date otomatis dari tanggal produksi. Belum diatur berarti exp tidak dihitung dan kartu menulis tanda minus. Isi sesuai ketentuan resmi produk, bukan perkiraan. Berlaku untuk pallet yang diinput setelah ini.</p>${Object.keys(PR).map(k=>`<label>${PR[k]} (bulan)</label><input type="number" id="sl_${k}" min="1" max="60" value="${SLM[k]||''}" placeholder="belum diatur">`).join('')}<button class="btn" onclick="saveCfg()">Simpan pengaturan</button></div>`}
+function saveCfg(){const o={};for(const k in PR){const v=+$('sl_'+k).value;if(v>0&&v<=60)o[k]=v}SLM=o;if(MODE=='live'&&DB)q(()=>DB.doc('cfg/shelf').set(o));toast('Pengaturan disimpan');render()}
+
+function gapv(){const ds=[...new Set(P.filter(p=>p.pr==G.pr).map(p=>p.d))].sort();if(!ds.includes(G.d))G.d=ds[ds.length-1];const m=gapsOf(G.pr,G.d);
+return`<div class="card"><h2>Nomor bolong</h2><p class="mu">Nomor dari 1 sampai tertinggi yang belum tercatat di sistem.</p><label>Produk</label><select onchange="G.pr=this.value;G.d='';render()">${op(PR,G.pr)}</select><label>Tanggal produksi</label><select onchange="G.d=this.value;render()">${ds.map(d=>`<option value="${d}" ${d==G.d?'selected':''}>${fd(d)}</option>`).join('')}</select>
+<div style="margin-top:12px">${m.length?`<p class="er">${m.length} nomor belum tercatat. Cek di lantai gudang atau form produksi.</p><div class="chips">${m.map(x=>`<span class="chp">${x}</span>`).join('')}</div>`:'<p><b>Lengkap.</b> Tidak ada nomor yang hilang.</p>'}</div></div>`}
+function logv(){return`<div class="card"><h2>Riwayat</h2>${LOG.length?LOG.map(l=>`<div class="row"><div>${esc(l.t)}${NM[l.u]?`<p class="mu">${esc(NM[l.u])}</p>`:''}</div><span class="mu">${l.w}</span></div>`).join(''):'<p class="mu">Belum ada transaksi di sesi ini. Coba input, release, atau keluarkan pallet.</p>'}</div>`}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEMO=P;let MODE='demo',DB=null,USR=null,MY='',CN='connecting',SUB=0,PD={},KD={},LGD=[],LOGD=[],NM={},PEND=false,W=Promise.resolve();const IDK={};
+const idk=(a,b,c)=>IDK[a+'|'+b+'|'+c]||(IDK[a+'|'+b+'|'+c]=ID++);
+const q=f=>{W=W.then(f).catch(e=>{toast(e&&e.code=='invalid_argument'?'Tidak punya izin mengubah data (perlu akses Contributor)':'Gagal menyimpan, coba lagi');if(MODE=='live')rebuild()})};
+function commit(ch){if(MODE!='live'||!DB)return;const pk=new Set(),kk=new Set();ch.forEach(p=>{pk.add(p.rk+'_'+p.l);if(p.out)kk.add(p.pr+'_'+p.d)});
+pk.forEach(k=>{const[rk,l]=k.split('_'),items=P.filter(p=>!p.out&&p.rk==rk&&p.l==+l).map(p=>({pr:p.pr,d:p.d,no:p.no,ln:p.ln,sh:p.sh,st:p.st,b:p.b,e:p.e||''}));q(()=>items.length?DB.doc('plong/'+k).set({rk,l:+l,items}):DB.doc('plong/'+k).delete())});
+kk.forEach(k=>{const[pr,d]=k.split('_'),nos=P.filter(p=>p.out&&p.pr==pr&&p.d==d).map(p=>p.no);q(()=>DB.doc('keluar/'+k).set({pr,d,nos}))})}
+function rebuild(){const o=[],okd=s=>/^\d{4}-\d\d-\d\d$/.test(s);for(const d of Object.values(PD)){if(!/^[A-Z]\d{1,2}$/.test(d.rk)||!FL[d.rk[0]]||!Number.isInteger(d.l)||d.l<1||d.l>6||!Array.isArray(d.items))continue;for(const it of d.items){if(!PR[it.pr]||!okd(it.d)||!Number.isInteger(it.no)||!Number.isInteger(it.b)||!ST[it.st])continue;o.push({id:idk(it.pr,it.d,it.no),pr:it.pr,d:it.d,no:it.no,ln:it.ln|0,sh:it.sh|0,st:it.st,e:okd(it.e||'')?it.e:'',rk:d.rk,l:d.l,b:it.b,out:0})}}
+for(const d of Object.values(KD)){if(!PR[d.pr]||!okd(d.d)||!Array.isArray(d.nos))continue;for(const n of d.nos)if(Number.isInteger(n))o.push({id:idk(d.pr,d.d,n),pr:d.pr,d:d.d,no:n,ln:0,sh:0,st:'Release',rk:'',l:0,b:0,out:1})}P=o;refresh()}
+function refresh(){const e=document.activeElement;if(e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)){PEND=true;if(tab=='in')pv();return}render()}
+document.addEventListener('focusout',()=>{if(PEND){PEND=false;setTimeout(()=>{if(!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName))render()},80)}});
+function hd(){const b=$('md');if(b)b.textContent=MODE=='demo'?'Demo':CN=='ok'?'Live ●':CN=='err'?'Live: putus':CN=='slow'?'Live: lambat':'Live …'}
+function lg(){LOG=LGD.map(x=>({t:String(x.t),w:new Date(x.w).toTimeString().slice(0,5),u:x.u}));const ids=[...new Set(LGD.map(x=>x.u).filter(Boolean))];if(USR&&ids.length)USR.profiles(ids).then(ps=>{ids.forEach(i=>NM[i]=(ps[i]&&ps[i].name)||'');if(tab=='more'&&sub=='log')refresh()});if(tab=='more'&&sub=='log')refresh()}
+function initLive(){if(SUB)return;SUB=1;CN='connecting';const t=setTimeout(()=>{if(CN!='ok'){CN='slow';hd()}},10000),er=()=>{CN='err';hd();toast('Koneksi database terputus')};
+DB.collection('plong').onSnapshot(s=>{if(!s.metadata.fromCache){CN='ok';clearTimeout(t)}PD={};s.docs.forEach(d=>PD[d.id]=d.data());if(MODE=='live')rebuild()},er);
+DB.collection('cfg').onSnapshot(s=>{s.docs.forEach(d=>{if(d.id=='shelf'){const x=d.data();SLM={};for(const k in PR)if(x[k]>0&&x[k]<=60)SLM[k]=x[k]}});refresh()},er);
+DB.collection('keluar').onSnapshot(s=>{KD={};s.docs.forEach(d=>KD[d.id]=d.data());if(MODE=='live')rebuild()},er);
+DB.collection('logs').orderBy('w','desc').limit(60).onSnapshot(s=>{LGD=s.docs.map(d=>d.data());if(MODE=='live')lg()},er)}
+function swm(){if(MODE=='live'){MODE='demo';LOG=LOGD;P=DEMO;sel=null;PL=null;render();toast('Mode demo: data contoh, tidak disimpan')}else{if(!DB){toast('Mode live belum tersedia di tampilan ini');return}MODE='live';LOGD=LOG;LOG=[];sel=null;PL=null;initLive();lg();rebuild();toast('Mode live: data dibagi ke semua perangkat')}}
+(async()=>{try{DB=await claude.use('db');USR=await claude.use('user');MY=USR?(await USR.id())||'':''}catch(e){DB=null}if(DB){MODE='live';LOGD=LOG;LOG=[];initLive();rebuild();toast('Terhubung ke database bersama')}})();
+let RT=null;const rtFromHash=()=>{const h=location.hash;RT=/^#[A-Z]\d{1,2}$/.test(h)&&FL[h[1]]?h.slice(1):null};rtFromHash();addEventListener('hashchange',()=>{rtFromHash();render()});
+render();
+</script></body></html>
